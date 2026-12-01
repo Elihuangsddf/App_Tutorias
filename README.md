@@ -59,11 +59,12 @@ La matriz siguiente resume prioridades ya declaradas en la sección 6 del docume
 
 | Dentro del MVP | Fuera del MVP (Etapa 2) |
 |---|---|
-| Tres roles: **Alumno**, **Tutor** y **Administrador** | Gestión administrativa de cuentas y perfiles |
-| Siete pantallas con navegación por rutas nombradas | Notificaciones push |
-| Datos de ejemplo en memoria (repositorios mock) | Firebase Auth y Firestore |
-| Búsqueda y filtros en el catálogo de tutores | Chat o videollamada |
-| Solicitudes con validaciones y cambio de estado | Persistencia entre sesiones |
+| Tres roles: **Alumno**, **Tutor** y **Administrador** | Notificaciones push |
+| Siete pantallas con navegación por rutas nombradas | Firebase Auth y Firestore |
+| Datos de ejemplo en memoria (repositorios mock) | Chat o videollamada |
+| Búsqueda y filtros en el catálogo de tutores | Persistencia entre sesiones |
+| Solicitudes con validaciones y cambio de estado | Aprobación de perfiles de tutor |
+| Alta, edición y baja de alumnos y tutores desde el panel administrativo | Firma y publicación en tiendas |
 
 **Flujo principal:** Bienvenida → Inicio de sesión o registro → Acceso según la cuenta → Catálogo → Detalle del tutor → Formulario de
 solicitud → Panel de solicitudes.
@@ -126,7 +127,8 @@ que cumplan los mismos contratos.
 `lib/core/routes/rutasAplicacion.dart` contiene rutas nombradas, la pantalla inicial por rol
 y la comprobación de acceso. El detalle del tutor y la nueva solicitud reciben su `idTutor`
 como argumento. El registro público permite crear cuentas de alumno o tutor; el rol de una
-sesión procede de la cuenta autenticada. El administrador tiene un panel de consulta de cuentas propio.
+sesión procede de la cuenta autenticada. El administrador tiene un panel propio para consultar
+el directorio y crear, editar o borrar cuentas de alumno y tutor.
 
 ---
 
@@ -162,6 +164,7 @@ lib/
 │       └── tarjetaTutor.dart
 ├── features/
 │   ├── admin/
+│   │   ├── formularioCuenta.dart
 │   │   └── pantallaAdministrador.dart
 │   ├── auth/
 │   │   ├── pantallaBienvenida.dart
@@ -182,6 +185,7 @@ lib/
 │   └── controladorTutores.dart
 └── repositories/
     ├── datosEjemplo.dart
+    ├── gestionCuentas.dart
     ├── repositorioAutenticacion.dart
     ├── repositorioSolicitudes.dart
     ├── repositorioTutores.dart
@@ -219,7 +223,7 @@ Todos incluyen `toMap()` y `fromMap()` desde la Etapa 1, y todos los identificad
 |---|---|
 | `Usuario` | `id`, `nombre`, `correo`, `rol` (`alumno` \| `tutor` \| `administrador`) |
 | `Tutor` | `id`, `nombre`, `materias`, `calificacion`, `horariosDisponibles`, `descripcion`, `foto` |
-| `Solicitud` | `id`, `idAlumno`, `idTutor`, `materia`, `horario`, `mensaje`, `estado` (`pendiente` \| `aceptada` \| `rechazada`), `fecha` |
+| `Solicitud` | `id`, `idAlumno`, `idTutor`, `nombreAlumno`, `nombreTutor`, `materia`, `horario`, `mensaje`, `estado` (`pendiente` \| `aceptada` \| `rechazada`), `fecha` |
 
 > El usuario con rol `tutor` comparte `id` con su entrada en el catálogo de tutores, de modo que
 > `listarPorTutor` y el panel del tutor funcionan sin tablas intermedias.
@@ -234,6 +238,7 @@ cuando se conecte Firebase.
 | `AuthRepository` | `obtenerUsuarios()`, `iniciarSesion(correo, contrasena)`, `registrar(nombre, correo, contrasena, rol)`, `cerrarSesion()` |
 | `TutoresRepository` | `obtenerTutores()`, `obtenerTutorPorId(id)` |
 | `SolicitudesRepository` | `crear(solicitud)`, `listarPorAlumno(idAlumno)`, `listarPorTutor(idTutor)`, `cambiarEstado(id, estado)` |
+| `GestionCuentas` | `perfilesTutores`, `guardarCuenta(usuario, contrasena, perfil)`, `borrarCuenta(id)`, `guardarPerfil(perfil)`; solo lo implementa el repositorio local y el controlador exige rol de administrador. |
 
 El acceso comprueba correo y contraseña contra cuentas en memoria. El rol procede de la cuenta
 validada. El registro permite crear alumnos y tutores; se inicia sesión al completar el registro.
@@ -257,7 +262,7 @@ Los datos siguen guardándose solamente mientras la aplicación está abierta.
 
 | Provider | Responsabilidad |
 |---|---|
-| `SesionProvider` | Usuario actual y rol; registro, inicio y cierre de sesión |
+| `SesionProvider` | Usuario actual y rol; registro, inicio y cierre de sesión; alta, edición y baja de cuentas con comprobación de administrador |
 | `TutoresProvider` | Lista de tutores, texto de búsqueda, filtros, resultados filtrados, estados de carga y error |
 | `SolicitudesProvider` | Solicitudes según el rol, creación, aceptación y rechazo |
 
@@ -279,7 +284,7 @@ Provider.
 | 4 | Detalle del tutor | Alumno | Muestra el perfil y abre el formulario. |
 | 5 | Nueva solicitud | Alumno | Valida materia, horario y mensaje. |
 | 6 | Solicitudes | Alumno y Tutor | Cada usuario consulta sus solicitudes; el tutor responde las que recibió. |
-| 7 | Administración | Administrador | Información de sesión, cuentas registradas, resumen por rol y actualización del listado, con estados de carga, error y vacío. |
+| 7 | Administración | Administrador | Información de sesión, cuentas registradas, resumen por rol, alta/edición/baja de alumnos y tutores, y actualización del listado, con estados de carga, error y vacío. |
 
 ---
 
@@ -296,7 +301,8 @@ Las siete pantallas están implementadas y funcionan con datos de ejemplo en mem
 | Tema global y 2 componentes reutilizables | `temaAplicacion.dart` y componentes en `lib/` |
 | Assets propios en `pubspec.yaml` | `assets/images/logoTutopar.png`, usado en la bienvenida; fuentes locales Poppins e Inter |
 | Model y Repository | Modelos y archivos `repositorio*.dart` en `lib/` |
-| Validaciones en formularios | Formulario de solicitud (campos obligatorios, longitud del mensaje, horario elegido) |
+| Validaciones en formularios | Formulario de solicitud (campos obligatorios, longitud del mensaje, horario elegido) y formulario administrativo de cuentas |
+| Operaciones administrativas | Panel con alta, edición y baja de alumnos y tutores, protegido por rol y con confirmación de borrado |
 
 ---
 
@@ -311,7 +317,8 @@ Los bocetos anteriores se conservan en `docs/Diseño/`.
   <img src="docs/capturas/04-validacionSolicitud.png" width="230" alt="Validación del formulario de solicitud">
 </p>
 
-Las demás capturas están en [docs/capturas](docs/capturas/).
+Las demás capturas están en [docs/capturas](docs/capturas/). El panel administrativo y su
+formulario de cuentas todavía no tienen captura en esa carpeta.
 
 ## Cuentas locales de prueba
 
@@ -362,17 +369,18 @@ flutter build apk --debug
 
 ## Estado del proyecto
 
-**Actualizado:** 5 de noviembre de 2026.
+**Actualizado:** 30 de noviembre de 2026.
 
 La aplicación cuenta con siete pantallas funcionales, estado compartido con Provider,
-rutas con control de acceso por rol y repositorios con datos en memoria. `lib/` se organiza en
+rutas con control de acceso por rol, un panel administrativo con alta, edición y baja de
+cuentas, y repositorios con datos en memoria. `lib/` se organiza en
 `core`, `features`, `models`, `providers` y `repositories`, con nombres en español y camelCase.
 
 Los contratos y sus implementaciones simuladas comparten archivo. Cada modelo agrupa sus
 valores relacionados (rol o estado). Los colores están en el tema, el cierre de sesión en
 su botón y la etiqueta de estado junto a la tarjeta de solicitud.
 
-Cada línea de código de `lib/` lleva un comentario en español para facilitar su lectura.
+La mayor parte del código de `lib/` lleva un comentario en español para facilitar su lectura.
 El formulario utiliza una sola función para validar el mensaje al escribir y al enviar.
 
 | Elemento | Estado |
@@ -382,8 +390,9 @@ El formulario utiliza una sola función para validar el mensaje al escribir y al
 | Providers y rutas con argumentos | Implementado. |
 | Tema y componentes reutilizables | Implementado. |
 | Siete pantallas y validación de solicitudes | Implementado. |
-| Pruebas automatizadas | 26 pruebas: credenciales, registro, permisos, filtros, arranque real local, flujos visuales y aparición de tutores registrados en alumno y administrador. |
-| Análisis del código | Sin errores ni advertencias en `lib` y `test` (5 de noviembre de 2026). |
+| Panel administrativo de cuentas | Implementado: directorio con resumen por rol, alta, edición y baja de alumnos y tutores. |
+| Pruebas automatizadas | 26 pruebas: credenciales, registro, permisos, filtros, arranque real local, flujos visuales, administración de cuentas y aparición de tutores registrados en alumno y administrador. |
+| Análisis del código | Sin errores ni advertencias en `lib` y `test` (30 de noviembre de 2026). |
 | APK de entrega | Compilado en `build/app/outputs/flutter-apk/app-debug.apk`; la instalación y demo en dispositivo deben confirmarse. |
 | Autenticación real y persistencia | Pendientes para la Etapa 2. |
 
