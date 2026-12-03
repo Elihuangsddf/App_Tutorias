@@ -8,7 +8,8 @@ import 'package:app_tutorias/core/utils/formatoTextos.dart';
 
 /// Avatar circular con las iniciales del usuario sobre un tinte morado.
 ///
-/// Los diseños de Figma no usan fotografías: todos los avatares son iniciales.
+/// Es el respaldo de `AvatarTutor` cuando el tutor no tiene foto o la imagen
+/// no se puede cargar.
 // Define InitialsAvatar, que representa un avatar con las iniciales del nombre.
 class InitialsAvatar extends StatelessWidget {
   // Define cómo se crea InitialsAvatar y qué datos recibe.

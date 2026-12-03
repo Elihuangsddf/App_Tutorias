@@ -15,8 +15,8 @@ import 'package:app_tutorias/core/widgets/botonesAplicacion.dart';
 import 'package:app_tutorias/core/widgets/avisoSinResultados.dart';
 // Importa botonesFiltro.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/botonesFiltro.dart';
-// Importa avatarIniciales.dart para utilizar sus clases y funciones.
-import 'package:app_tutorias/core/widgets/avatarIniciales.dart';
+// Importa avatarTutor.dart para mostrar la foto o las iniciales.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
 // Importa tarjetaSeccion.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/tarjetaSeccion.dart';
 // Importa indicadoresCarga.dart para utilizar sus clases y funciones.
@@ -235,7 +235,13 @@ class _DetalleTutorScreenState extends State<DetalleTutorScreen> {
               // Establece la lista de componentes visuales hijos al valor indicado.
               children: [
                 // Crea un contenido centrado.
-                Center(child: InitialsAvatar(nombre: tutor.nombre, tamano: 72)),
+                Center(
+                  child: AvatarTutor(
+                    nombre: tutor.nombre,
+                    foto: tutor.foto,
+                    tamano: 72,
+                  ),
+                ),
                 // Crea un espacio o caja de tamaño fijo con valores constantes.
                 const SizedBox(height: 18),
                 // Crea un contenido centrado.

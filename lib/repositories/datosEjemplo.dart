@@ -79,7 +79,7 @@ const List<Tutor> tutoresDemo = [
         // Aporta el texto indicado a la operación actual.
         'aprendizaje de sus compañeros.',
     // Configura foto.
-    foto: 'assets/images/tutor_1.png',
+    foto: '',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
@@ -101,7 +101,7 @@ const List<Tutor> tutoresDemo = [
         // Aporta el texto indicado a la operación actual.
         'estructuras de datos y diseño de bases de datos relacionales.',
     // Configura foto.
-    foto: 'assets/images/tutor_2.png',
+    foto: '',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
@@ -123,7 +123,7 @@ const List<Tutor> tutoresDemo = [
         // Aporta el texto indicado a la operación actual.
         'enlaces y temas de biología celular con ejercicios guiados.',
     // Configura foto.
-    foto: 'assets/images/tutor_3.png',
+    foto: '',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
@@ -145,7 +145,7 @@ const List<Tutor> tutoresDemo = [
         // Aporta el texto indicado a la operación actual.
         'derivadas, integrales y álgebra lineal desde cero.',
     // Configura foto.
-    foto: 'assets/images/tutor_4.png',
+    foto: '',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
@@ -167,7 +167,7 @@ const List<Tutor> tutoresDemo = [
         // Aporta el texto indicado a la operación actual.
         'lectora y redacción de ensayos académicos.',
     // Configura foto.
-    foto: 'assets/images/tutor_5.png',
+    foto: '',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
@@ -189,7 +189,7 @@ const List<Tutor> tutoresDemo = [
         // Aporta el texto indicado a la operación actual.
         'y pruebas de hipótesis con ejemplos reales.',
     // Configura foto.
-    foto: 'assets/images/tutor_6.png',
+    foto: '',
     // Cierra los argumentos de la operación actual.
   ),
   // Cierra la lista de elementos.

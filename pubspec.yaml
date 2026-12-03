@@ -65,6 +65,8 @@ flutter:
   # Logotipo propio renderizado a partir del símbolo existente.
   assets:
     - assets/images/logoTutopar.png
+    # Fotos de demostración del selector de "Mi perfil".
+    - assets/images/tutores/
 
 
   # Fuentes oficiales del sistema de diseño: Poppins para títulos y botones,

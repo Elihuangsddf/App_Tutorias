@@ -18,6 +18,8 @@ import 'package:app_tutorias/features/solicitudes/pantallaNuevaSolicitud.dart';
 import 'package:app_tutorias/features/tutores/pantallaCatalogoTutores.dart';
 // Importa pantallaDetalleTutor.dart para utilizar sus componentes y clases.
 import 'package:app_tutorias/features/tutores/pantallaDetalleTutor.dart';
+// Importa pantallaMiPerfilTutor.dart para utilizar sus componentes y clases.
+import 'package:app_tutorias/features/tutores/pantallaMiPerfilTutor.dart';
 // Importa pantallaAdministrador.dart para utilizar sus componentes y clases.
 import 'package:app_tutorias/features/admin/pantallaAdministrador.dart';
 
@@ -40,6 +42,8 @@ class AppRoutes {
   static const String panelSolicitudes = '/panel-solicitudes';
   // Prepara administrador.
   static const String administrador = '/administrador';
+  // Prepara el perfil editable del tutor autenticado.
+  static const String miPerfil = '/mi-perfil';
 
   // Obtiene la ruta inicial del alumno, tutor o administrador.
   static String inicioPorRol(Rol rol) {
@@ -102,6 +106,14 @@ class AppRoutes {
         pantalla = const PantallaAdministrador();
         // Actualiza los roles que pueden abrir la ruta con el valor indicado.
         rolesPermitidos = [Rol.administrador];
+        // Termina este caso o recorrido y continúa después de él.
+        break;
+      // Atiende la ruta del perfil editable del tutor.
+      case miPerfil:
+        // Actualiza el contenido protegido por los permisos de la ruta con el valor indicado.
+        pantalla = const PantallaMiPerfilTutor();
+        // Solo el tutor puede editar su propio perfil.
+        rolesPermitidos = [Rol.tutor];
         // Termina este caso o recorrido y continúa después de él.
         break;
       // Atiende la ruta detalleTutor.

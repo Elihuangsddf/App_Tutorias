@@ -219,7 +219,18 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
         // Establece si Flutter agrega automáticamente un botón para volver al valor indicado.
         automaticallyImplyLeading: false,
         // Establece los botones de la barra superior al valor indicado.
-        actions: const [SalirButton(), SizedBox(width: 8)],
+        actions: [
+          if (esTutor)
+            IconButton(
+              tooltip: 'Mi perfil',
+              onPressed: () {
+                Navigator.of(contexto).pushNamed(AppRoutes.miPerfil);
+              },
+              icon: const Icon(Icons.person_outline_rounded),
+            ),
+          const SalirButton(),
+          const SizedBox(width: 8),
+        ],
         // Cierra la configuración de AppBar.
       ),
       // Establece la barra de navegación inferior al valor indicado.

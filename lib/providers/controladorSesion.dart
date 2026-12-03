@@ -47,6 +47,31 @@ class SesionProvider extends ChangeNotifier {
     await _gestionAdministrativa().borrarCuenta(id);
   }
 
+  /// Guarda los datos públicos del tutor que tiene la sesión abierta.
+  ///
+  /// En la Etapa 1 el perfil vive en memoria. Cuando se conecte Firestore,
+  /// esta misma llamada actualizará el documento `tutores/{uid}`.
+  Future<void> actualizarPerfilTutor(Tutor perfil) async {
+    final usuario = _usuario;
+    // Solo el tutor dueño del perfil puede modificarlo.
+    if (usuario == null ||
+        usuario.rol != Rol.tutor ||
+        usuario.id != perfil.id) {
+      throw const ErrorAutenticacion(
+        'Solo el tutor puede editar su propio perfil.',
+      );
+    }
+    final repositorio = _repositorio;
+    if (repositorio is! GestionCuentas) {
+      throw const ErrorAutenticacion(
+        'El repositorio actual no permite editar perfiles.',
+      );
+    }
+    // El cast conserva el tipo concreto después de la comprobación anterior.
+    (repositorio as GestionCuentas).guardarPerfil(perfil);
+    notifyListeners();
+  }
+
   // Permite consultar las cuentas únicamente desde una sesión administrativa.
   Future<List<Usuario>> obtenerUsuariosAdministracion() async {
     // Comprueba el rol antes de consultar el repositorio de cuentas.

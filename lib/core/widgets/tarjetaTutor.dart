@@ -7,8 +7,8 @@ import 'package:app_tutorias/models/modeloTutor.dart';
 import 'package:app_tutorias/core/theme/temaAplicacion.dart';
 // Importa formatoTextos.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/utils/formatoTextos.dart';
-// Importa avatarIniciales.dart para utilizar sus clases y funciones.
-import 'package:app_tutorias/core/widgets/avatarIniciales.dart';
+// Importa avatarTutor.dart para utilizar sus clases y funciones.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
 
 /// Tarjeta de tutor del catálogo.
 // Define TutorCard, que representa una tarjeta con información del tutor.
@@ -51,8 +51,8 @@ class TutorCard extends StatelessWidget {
           child: Row(
             // Establece la lista de componentes visuales hijos al valor indicado.
             children: [
-              // Crea un avatar con las iniciales del nombre.
-              InitialsAvatar(nombre: tutor.nombre, tamano: 56),
+              // Crea un avatar con la foto del tutor o sus iniciales.
+              AvatarTutor(nombre: tutor.nombre, foto: tutor.foto, tamano: 56),
               // Crea un espacio o caja de tamaño fijo con valores constantes.
               const SizedBox(width: 16),
               // Crea un componente que ocupa el espacio restante.
