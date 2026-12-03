@@ -234,6 +234,8 @@ class AppSpacing {
   static const double seccion = 24;
   // Prepara entre tarjetas.
   static const double entreTarjetas = 12;
+  // Limita el ancho de lectura en tabletas y ventanas de escritorio.
+  static const double anchoMaximoContenido = 760;
   // Cierra la clase AppSpacing.
 }
 

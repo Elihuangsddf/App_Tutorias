@@ -146,8 +146,22 @@ class _DetalleTutorScreenState extends State<DetalleTutorScreen> {
         title: const Text('Perfil del tutor'),
         // Cierra la configuración de AppBar.
       ),
-      // Establece el contenido principal de la pantalla al valor indicado.
-      body: _cuerpo(estadoDatos, tutor),
+      // Centra el contenido y evita líneas demasiado anchas en escritorio.
+      body: Center(
+        // Establece el ancho máximo de lectura al valor indicado.
+        child: ConstrainedBox(
+          // Limita el ancho sin afectar los teléfonos.
+          constraints: const BoxConstraints(
+            // Establece el ancho máximo al valor indicado.
+            maxWidth: AppSpacing.anchoMaximoContenido,
+            // Cierra la configuración de BoxConstraints.
+          ),
+          // Establece el contenido principal de la pantalla al valor indicado.
+          child: _cuerpo(estadoDatos, tutor),
+          // Cierra la configuración de ConstrainedBox.
+        ),
+        // Cierra la configuración de Center.
+      ),
       // Cierra la configuración de Scaffold y termina la instrucción.
     );
     // Cierra el bloque de build.

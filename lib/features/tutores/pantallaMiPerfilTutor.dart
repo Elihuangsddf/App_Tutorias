@@ -186,78 +186,96 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-        children: [
-          Center(
-            child: AvatarTutor(
-              nombre: _perfil.nombre,
-              foto: _foto,
-              tamano: 104,
-            ),
+      // Centra el formulario y evita campos demasiado anchos en escritorio.
+      body: Center(
+        // Establece el ancho máximo de lectura al valor indicado.
+        child: ConstrainedBox(
+          // Limita el ancho sin afectar los teléfonos.
+          constraints: const BoxConstraints(
+            // Establece el ancho máximo al valor indicado.
+            maxWidth: AppSpacing.anchoMaximoContenido,
+            // Cierra la configuración de BoxConstraints.
           ),
-          const SizedBox(height: 12),
-          Center(
-            child: Text(
-              _perfil.nombre,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.tituloPantalla,
-            ),
+          // Establece el formulario desplazable al valor indicado.
+          child: ListView(
+            // Establece el espacio interior alrededor del contenido al valor indicado.
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            // Establece la lista de componentes visuales hijos al valor indicado.
+            children: [
+              // Muestra la foto o las iniciales del tutor.
+              Center(
+                child: AvatarTutor(
+                  nombre: _perfil.nombre,
+                  foto: _foto,
+                  tamano: 104,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  _perfil.nombre,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.tituloPantalla,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Center(child: _calificacion()),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _guardando ? null : _cambiarFoto,
+                  icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                  label: const Text('Cambiar foto'),
+                ),
+              ),
+              const SizedBox(height: 20),
+              AppTextField(
+                etiqueta: 'Materias',
+                controlador: _materias,
+                textoEjemplo: 'Matemáticas, Física',
+                textoAyuda: 'Separa cada materia con una coma.',
+                errorTexto: _errorMaterias,
+                habilitado: !_guardando,
+              ),
+              const SizedBox(height: 18),
+              AppTextField(
+                etiqueta: 'Horarios',
+                controlador: _horarios,
+                textoEjemplo: 'Lunes 08:00 - 10:00, Jueves 16:00 - 18:00',
+                textoAyuda:
+                    'Escribe día, hora de inicio y fin. Separa cada horario '
+                    'con una coma.',
+                errorTexto: _errorHorarios,
+                habilitado: !_guardando,
+              ),
+              const SizedBox(height: 18),
+              AppTextField(
+                etiqueta: 'Descripción',
+                controlador: _descripcion,
+                textoEjemplo: 'Cuéntales a los alumnos cómo puedes ayudarles.',
+                lineasMinimas: 4,
+                lineasMaximas: 6,
+                habilitado: !_guardando,
+              ),
+              const SizedBox(height: 24),
+              PrimaryButton(
+                texto: 'Guardar cambios',
+                icono: Icons.save_outlined,
+                cargando: _guardando,
+                alPresionar: _guardando ? null : _guardar,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Los cambios se guardan en esta sesión. La conexión con '
+                'Firebase llega en la siguiente fase del proyecto.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.etiqueta,
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Center(child: _calificacion()),
-          const SizedBox(height: 4),
-          Center(
-            child: TextButton.icon(
-              onPressed: _guardando ? null : _cambiarFoto,
-              icon: const Icon(Icons.photo_camera_outlined, size: 20),
-              label: const Text('Cambiar foto'),
-            ),
-          ),
-          const SizedBox(height: 20),
-          AppTextField(
-            etiqueta: 'Materias',
-            controlador: _materias,
-            textoEjemplo: 'Matemáticas, Física',
-            textoAyuda: 'Separa cada materia con una coma.',
-            errorTexto: _errorMaterias,
-            habilitado: !_guardando,
-          ),
-          const SizedBox(height: 18),
-          AppTextField(
-            etiqueta: 'Horarios',
-            controlador: _horarios,
-            textoEjemplo: 'Lunes 08:00 - 10:00, Jueves 16:00 - 18:00',
-            textoAyuda:
-                'Escribe día, hora de inicio y fin. Separa cada horario con '
-                'una coma.',
-            errorTexto: _errorHorarios,
-            habilitado: !_guardando,
-          ),
-          const SizedBox(height: 18),
-          AppTextField(
-            etiqueta: 'Descripción',
-            controlador: _descripcion,
-            textoEjemplo: 'Cuéntales a los alumnos cómo puedes ayudarles.',
-            lineasMinimas: 4,
-            lineasMaximas: 6,
-            habilitado: !_guardando,
-          ),
-          const SizedBox(height: 24),
-          PrimaryButton(
-            texto: 'Guardar cambios',
-            icono: Icons.save_outlined,
-            cargando: _guardando,
-            alPresionar: _guardando ? null : _guardar,
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Los cambios se guardan en esta sesión. La conexión con Firebase '
-            'llega en la siguiente fase del proyecto.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.etiqueta,
-          ),
-        ],
+          // Cierra la configuración de ConstrainedBox.
+        ),
+        // Cierra la configuración de Center.
       ),
     );
   }

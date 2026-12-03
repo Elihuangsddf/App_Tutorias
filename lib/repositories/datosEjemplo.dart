@@ -100,8 +100,8 @@ const List<Tutor> tutoresDemo = [
         'Desarrollador backend. Ayuda con fundamentos de programación, '
         // Aporta el texto indicado a la operación actual.
         'estructuras de datos y diseño de bases de datos relacionales.',
-    // Configura foto.
-    foto: '',
+    // Configura la fotografía de demostración del tutor.
+    foto: 'assets/images/tutores/luis_hernandez.jpg',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
@@ -122,8 +122,8 @@ const List<Tutor> tutoresDemo = [
         'Estudiante de último semestre de Química. Explica estequiometría, '
         // Aporta el texto indicado a la operación actual.
         'enlaces y temas de biología celular con ejercicios guiados.',
-    // Configura foto.
-    foto: '',
+    // Configura la fotografía de demostración del tutor.
+    foto: 'assets/images/tutores/sofia_ramirez.jpg',
     // Cierra los argumentos de la operación actual.
   ),
   // Crea el objeto o la llamada Tutor.
