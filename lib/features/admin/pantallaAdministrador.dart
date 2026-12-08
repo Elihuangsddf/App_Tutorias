@@ -172,7 +172,8 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
                   // Reserva espacio para las dos líneas del subtítulo.
                   isThreeLine: true,
                   // Protege la cuenta administrativa y ofrece acciones para los otros roles.
-                  trailing: cuenta.rol == Rol.administrador
+                  trailing: cuenta.rol == Rol.administrador ||
+                          !context.read<SesionProvider>().puedeGestionarCuentas
                       ? null
                       : Row(
                           mainAxisSize: MainAxisSize.min,
@@ -254,11 +255,12 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
           const SizedBox(height: 24),
           // Presenta los datos actuales del directorio administrativo.
           // Crea alumnos o tutores desde el panel administrativo.
-          FilledButton.icon(
-            onPressed: () => _editar(),
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text('Crear alumno o tutor'),
-          ),
+          if (contexto.watch<SesionProvider>().puedeGestionarCuentas)
+            FilledButton.icon(
+              onPressed: () => _editar(),
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text('Crear alumno o tutor'),
+            ),
           const SizedBox(height: 16),
           _directorio(),
           // Cierra la lista de elementos.

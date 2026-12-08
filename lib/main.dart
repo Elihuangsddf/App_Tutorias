@@ -1,3 +1,5 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 // Importa los componentes visuales y estilos Material de Flutter.
 import 'package:flutter/material.dart';
 // Importa Provider para compartir y consultar el estado de la aplicación.
@@ -17,13 +19,19 @@ import 'package:app_tutorias/providers/controladorSolicitudes.dart';
 import 'package:app_tutorias/providers/controladorTutores.dart';
 // Importa repositorioAutenticacion.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
+import 'package:app_tutorias/repositories/gestionCuentas.dart';
 // Importa repositorioSolicitudes.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
 // Importa repositorioTutores.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/repositories/repositorioTutores.dart';
 
 // Inicia la aplicación y prepara los repositorios de datos de ejemplo.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final firebaseOptions = DefaultFirebaseOptions.currentPlatform;
+  if (firebaseOptions != null) {
+    await Firebase.initializeApp(options: firebaseOptions);
+  }
   // Etapa 1: usa cuentas locales y funciona sin servidor, red ni credenciales externas.
   final AuthRepository repositorioAutenticacion = MockAuthRepository();
   // Prepara el repositorio del catálogo sin permitir reasignarlo.
@@ -101,7 +109,9 @@ class AppTutorias extends StatelessWidget {
               // Mantiene la fuente actual de perfiles y filtros.
               repositorioTutores,
               // Añade las cuentas nuevas sin cambiar los datos de ejemplo.
-              repositorioUsuarios: repositorioAutenticacion,
+              repositorioUsuarios: repositorioAutenticacion is GestionCuentas
+                  ? repositorioAutenticacion
+                  : null,
             );
             // Cierra el bloque de instrucciones.
           },

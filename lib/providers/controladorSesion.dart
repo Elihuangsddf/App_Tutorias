@@ -16,6 +16,28 @@ class SesionProvider extends ChangeNotifier {
 
   // Guarda el repositorio de autenticación o solicitudes.
   final AuthRepository _repositorio;
+
+  bool get puedeGestionarCuentas =>
+      rol == Rol.administrador && _repositorio is GestionCuentas;
+
+  Future<void> restaurarSesion() async {
+    final repositorio = _repositorio;
+    if (repositorio is! SesionPersistente || _usuario != null || _cargando) {
+      return;
+    }
+    _cargando = true;
+    _error = null;
+    try {
+      _usuario = await repositorio.restaurarSesion();
+    } on ErrorAutenticacion catch (error) {
+      _error = error.mensaje;
+    } catch (_) {
+      _error = 'No se pudo restaurar la sesión. Intenta iniciar sesión.';
+    } finally {
+      _cargando = false;
+      notifyListeners();
+    }
+  }
   // Consulta el perfil actual para precargar el formulario de edición.
   Tutor? perfilTutor(String id) => _repositorio is GestionCuentas
       ? (_repositorio as GestionCuentas).perfilesTutores
@@ -203,7 +225,19 @@ class SesionProvider extends ChangeNotifier {
         );
       }
       // La cuenta que devuelve el repositorio determina el rol de la sesión.
-      _usuario = await _repositorio.registrar(
+      final repositorio = _repositorio;
+      if (repositorio is RegistroConPerfil) {
+        _usuario = await repositorio.registrarConPerfil(
+          nombre: nombre,
+          correo: correo,
+          contrasena: contrasena,
+          rol: rol,
+          materias: materias,
+          horarios: horarios,
+        );
+        return true;
+      }
+      _usuario = await repositorio.registrar(
         // Configura el nombre del usuario.
         nombre: nombre,
         // Configura el correo electrónico.

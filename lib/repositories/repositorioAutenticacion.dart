@@ -29,6 +29,21 @@ abstract class AuthRepository {
   // Cierra el bloque de instrucciones o la definición.
 }
 
+abstract interface class SesionPersistente implements AuthRepository {
+  Future<Usuario?> restaurarSesion();
+}
+
+abstract interface class RegistroConPerfil implements AuthRepository {
+  Future<Usuario> registrarConPerfil({
+    required String nombre,
+    required String correo,
+    required String contrasena,
+    required Rol rol,
+    required List<String> materias,
+    required List<String> horarios,
+  });
+}
+
 // Distingue los errores de credenciales de un fallo inesperado.
 class ErrorAutenticacion implements Exception {
   // Crea un objeto ErrorAutenticacion con los valores indicados.
