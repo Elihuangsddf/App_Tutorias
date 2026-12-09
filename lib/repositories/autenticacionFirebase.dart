@@ -20,8 +20,9 @@ class FirebaseAuthRepository
       _db.collection('usuarios');
 
   @override
-  Future<Tutor?> cargarPerfilTutor(String id) =>
-      FirebaseTutoresRepository(_db).obtenerTutorPorId(id);
+  Future<Tutor?> cargarPerfilTutor(String id) => FirebaseTutoresRepository(
+    _db,
+  ).obtenerTutorPorId(id, opciones: const GetOptions(source: Source.server));
 
   @override
   Future<void> enviarRestablecimiento(String correo) async {
@@ -456,8 +457,8 @@ class FirebaseTutoresRepository implements TutoresRepository {
   }
 
   @override
-  Future<Tutor?> obtenerTutorPorId(String id) async {
-    final doc = await _tutores.doc(id).get();
+  Future<Tutor?> obtenerTutorPorId(String id, {GetOptions? opciones}) async {
+    final doc = await _tutores.doc(id).get(opciones);
     final datos = doc.data();
     return datos == null ? null : Tutor.fromMap({...datos, 'id': doc.id});
   }

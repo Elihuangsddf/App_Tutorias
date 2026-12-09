@@ -1,4 +1,7 @@
 // Formulario compartido para crear y modificar alumnos y tutores.
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:app_tutorias/models/modeloUsuario.dart';
@@ -9,37 +12,72 @@ import 'package:app_tutorias/core/widgets/camposPerfilTutor.dart';
 
 // Devuelve true cuando se guardaron los cambios.
 Future<bool?> abrirFormularioCuenta(BuildContext contexto, {Usuario? cuenta}) {
-  final perfil = cuenta?.rol == Rol.tutor
-      ? contexto.read<SesionProvider>().cargarPerfilAdministracion(cuenta!.id)
-      : null;
   return showDialog<bool>(
     context: contexto,
-    builder: (context) {
-      if (perfil == null) return FormularioCuenta(cuenta: cuenta);
-      return FutureBuilder<Tutor?>(
-        future: perfil,
-        builder: (context, resultado) {
-          if (resultado.connectionState != ConnectionState.done) {
-            return const AlertDialog(
-              content: Center(
-                heightFactor: 1,
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-          if (resultado.hasError) {
-            return AlertDialog(
-              content: const Text('No se pudo cargar el perfil del tutor.'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cerrar'),
-                ),
-              ],
-            );
-          }
-          return FormularioCuenta(cuenta: cuenta, perfil: resultado.data);
-        },
+    builder: (_) => cuenta != null && cuenta.rol == Rol.tutor
+        ? _CargarPerfilTutor(cuenta: cuenta)
+        : FormularioCuenta(cuenta: cuenta),
+  );
+}
+
+class _CargarPerfilTutor extends StatefulWidget {
+  const _CargarPerfilTutor({required this.cuenta});
+
+  final Usuario cuenta;
+
+  @override
+  State<_CargarPerfilTutor> createState() => _CargarPerfilTutorState();
+}
+
+class _CargarPerfilTutorState extends State<_CargarPerfilTutor> {
+  late Future<Tutor?> _perfil;
+
+  @override
+  void initState() {
+    super.initState();
+    _perfil = _consultar();
+  }
+
+  Future<Tutor?> _consultar() => context
+      .read<SesionProvider>()
+      .cargarPerfilAdministracion(widget.cuenta.id)
+      .timeout(const Duration(seconds: 10));
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Tutor?>(
+    future: _perfil,
+    builder: (context, resultado) {
+      if (resultado.connectionState != ConnectionState.done) {
+        return const AlertDialog(
+          title: Text('Cargando ficha del tutor'),
+          content: LinearProgressIndicator(),
+        );
+      }
+      if (!resultado.hasError) {
+        return FormularioCuenta(cuenta: widget.cuenta, perfil: resultado.data);
+      }
+      final mensaje = switch (resultado.error) {
+        FirebaseException(code: 'permission-denied') =>
+          'Firestore rechazó la lectura de la ficha. Revisa que las reglas publicadas permitan a los administradores consultar tutores.',
+        TimeoutException() || FirebaseException(code: 'unavailable') =>
+          'Firestore no respondió. Verifica tu conexión e inténtalo de nuevo.',
+        FormatException(:final message) => message.toString(),
+        ErrorAutenticacion(:final mensaje) => mensaje,
+        _ => 'Ocurrió un error al abrir la ficha del tutor.',
+      };
+      return AlertDialog(
+        title: const Text('No se pudo abrir la ficha'),
+        content: Text(mensaje),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cerrar'),
+          ),
+          FilledButton(
+            onPressed: () => setState(() => _perfil = _consultar()),
+            child: const Text('Reintentar'),
+          ),
+        ],
       );
     },
   );
@@ -251,6 +289,13 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
                         }),
                 ),
                 if (rol == Rol.tutor) ...[
+                  if (widget.cuenta != null && widget.perfil == null)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Esta cuenta aún no tiene ficha de tutor. Completa las materias y los horarios para crearla.',
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   CamposPerfilTutor(
                     materias: materias,
