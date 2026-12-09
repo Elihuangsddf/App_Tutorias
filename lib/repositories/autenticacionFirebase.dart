@@ -5,6 +5,7 @@ import '../models/modeloTutor.dart';
 import '../models/modeloUsuario.dart';
 import 'repositorioAutenticacion.dart';
 import 'repositorioTutores.dart';
+import 'catalogoMaterias.dart';
 
 class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
   FirebaseAuthRepository(this._auth, this._db);
@@ -16,28 +17,28 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
       _db.collection('usuarios');
 
   Future<Usuario> _cargarPerfil(User cuenta) async {
-    final perfil = await _usuarios
-        .doc(cuenta.uid)
-        .get(const GetOptions(source: Source.server));
     final membresia = await _db
         .collection('admins')
         .doc(cuenta.uid)
         .get(const GetOptions(source: Source.server));
-    final datos = perfil.data();
     if (membresia.exists) {
+      final nombre = membresia.data()?['nombre'];
       return Usuario(
         id: cuenta.uid,
-        nombre:
-            datos?['nombre'] as String? ??
-            cuenta.displayName ??
-            'Administrador',
+        nombre: nombre is String && nombre.trim().isNotEmpty
+            ? nombre
+            : cuenta.displayName ?? 'Administrador',
         correo: cuenta.email ?? '',
         rol: Rol.administrador,
       );
     }
+    final perfil = await _usuarios
+        .doc(cuenta.uid)
+        .get(const GetOptions(source: Source.server));
+    final datos = perfil.data();
     if (datos == null) {
       throw const ErrorAutenticacion(
-        'Esta cuenta aún no tiene perfil. Completa el registro o contacta al administrador.',
+        'Esta cuenta no tiene perfil. Si es administradora, revisa que el ID en admins sea su UID de Firebase Auth.',
       );
     }
     final rol = Rol.desdeValor(datos['rol'] as String?);
@@ -59,6 +60,9 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
     if (cuenta == null) return null;
     try {
       return await _cargarPerfil(cuenta);
+    } on FirebaseException catch (error) {
+      await _auth.signOut();
+      throw _errorPerfil(error);
     } catch (_) {
       await _auth.signOut();
       rethrow;
@@ -153,6 +157,17 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
             'La cuenta ya existe. Usa Iniciar sesión.',
           );
         }
+        if (rol == Rol.tutor) {
+          final catalogo = await transaccion.get(
+            _db.doc(CatalogoMateriasFirebase.ruta),
+          );
+          final disponibles = CatalogoMateriasFirebase.nombres(catalogo.data());
+          if (!materiasValidas.every(disponibles.contains)) {
+            throw const ErrorAutenticacion(
+              'Elige materias que estén en el catálogo del administrador.',
+            );
+          }
+        }
         transaccion.set(referencia, usuario.toMap());
         if (rol == Rol.tutor) {
           transaccion.set(
@@ -235,7 +250,7 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
   ErrorAutenticacion _errorPerfil(FirebaseException error) =>
       ErrorAutenticacion(switch (error.code) {
         'permission-denied' =>
-          'Firestore rechazó el acceso al perfil. Revisa sus reglas.',
+          'Firebase Auth validó tu cuenta, pero Firestore rechazó el acceso. Revisa las reglas publicadas de admins y usuarios.',
         'unavailable' => 'Firestore no está disponible. Inténtalo de nuevo.',
         _ => 'No se pudo cargar o guardar el perfil en Firestore.',
       });

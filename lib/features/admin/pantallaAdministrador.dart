@@ -13,6 +13,7 @@ import 'package:app_tutorias/providers/controladorSesion.dart';
 import 'package:app_tutorias/core/theme/temaAplicacion.dart';
 // Representa las cuentas públicas y sus roles sin incluir contraseñas.
 import 'package:app_tutorias/models/modeloUsuario.dart';
+import 'pantallaMaterias.dart';
 
 // Consulta las cuentas reales conservando los permisos y la navegación actuales.
 class PantallaAdministrador extends StatefulWidget {
@@ -251,6 +252,14 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
           const SizedBox(height: 8),
           // Crea un texto visible.
           Text(usuario?.correo ?? ''),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Gestionar materias'),
+            onPressed: () => Navigator.of(contexto).push(
+              MaterialPageRoute<void>(builder: (_) => const PantallaMaterias()),
+            ),
+          ),
           // Separa la información de sesión de las cuentas registradas.
           const SizedBox(height: 24),
           // Presenta los datos actuales del directorio administrativo.

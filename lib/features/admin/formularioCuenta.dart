@@ -5,6 +5,7 @@ import 'package:app_tutorias/models/modeloUsuario.dart';
 import 'package:app_tutorias/models/modeloTutor.dart';
 import 'package:app_tutorias/providers/controladorSesion.dart';
 import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
+import 'package:app_tutorias/core/widgets/camposPerfilTutor.dart';
 
 // Devuelve true cuando se guardaron los cambios.
 Future<bool?> abrirFormularioCuenta(BuildContext contexto, {Usuario? cuenta}) {
@@ -27,8 +28,8 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
   final nombre = TextEditingController();
   final correo = TextEditingController();
   final contrasena = TextEditingController();
-  final materias = TextEditingController();
-  final horarios = TextEditingController();
+  List<String> materias = [];
+  List<String> horarios = [];
   final descripcion = TextEditingController();
   Rol rol = Rol.alumno;
   double puntuacion = 0;
@@ -46,8 +47,8 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
     nombre.text = cuenta?.nombre ?? '';
     correo.text = cuenta?.correo ?? '';
     rol = cuenta?.rol ?? Rol.alumno;
-    materias.text = perfil?.materias.join(', ') ?? '';
-    horarios.text = perfil?.horariosDisponibles.join('; ') ?? '';
+    materias = perfil?.materias ?? [];
+    horarios = perfil?.horariosDisponibles ?? [];
     descripcion.text = perfil?.descripcion ?? '';
     puntuacion = perfil?.calificacion ?? 0;
   }
@@ -59,8 +60,6 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
       nombre,
       correo,
       contrasena,
-      materias,
-      horarios,
       descripcion,
     ]) {
       controlador.dispose();
@@ -69,13 +68,6 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
   }
 
   // Limpia espacios y duplicados; borrar texto elimina una materia o un horario.
-  List<String> separar(String texto, String separador) => texto
-      .split(separador)
-      .map((valor) => valor.trim())
-      .where((valor) => valor.isNotEmpty)
-      .toSet()
-      .toList();
-
   Future<void> guardar() async {
     if (guardando || !claveFormulario.currentState!.validate()) {
       return;
@@ -98,9 +90,9 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
           ? Tutor(
               id: id,
               nombre: usuario.nombre,
-              materias: separar(materias.text, ','),
+              materias: materias,
               calificacion: puntuacion,
-              horariosDisponibles: separar(horarios.text, ';'),
+              horariosDisponibles: horarios,
               descripcion: descripcion.text.trim(),
               foto: context.read<SesionProvider>().perfilTutor(id)?.foto ?? '',
             )
@@ -196,8 +188,14 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
                 ),
                 if (rol == Rol.tutor) ...[
                   const SizedBox(height: 16),
-                  campo('Materias (separadas por comas)', materias),
-                  campo('Horarios (separados por ;)', horarios),
+                  CamposPerfilTutor(
+                    materias: materias,
+                    horarios: horarios,
+                    onMaterias: (valores) => setState(() => materias = valores),
+                    onHorarios: (valores) => setState(() => horarios = valores),
+                    habilitado: !guardando,
+                    conservarMateriasAnteriores: widget.cuenta != null,
+                  ),
                   campo('Descripción', descripcion, obligatorio: false),
                   Text('Puntuación: ${puntuacion.toStringAsFixed(1)} de 5'),
                   // Una puntuación decimal se representa mediante estrellas completas y medias.

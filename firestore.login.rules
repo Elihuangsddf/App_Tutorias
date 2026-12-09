@@ -14,6 +14,13 @@ service cloud.firestore {
       allow get: if esTitular(uid);
     }
 
+    match /catalogos/materias {
+      allow get: if true;
+      allow create, update: if esAdministrador()
+        && request.resource.data.keys().hasOnly(['nombres'])
+        && request.resource.data.nombres is list;
+    }
+
     match /usuarios/{uid} {
       allow get: if esTitular(uid) || esAdministrador();
       allow list: if esAdministrador();
@@ -41,6 +48,9 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/usuarios/$(uid)).data.nombre
         && request.resource.data.materias is list
         && request.resource.data.materias.size() > 0
+        && request.resource.data.materias.hasOnly(
+          get(/databases/$(database)/documents/catalogos/materias).data.nombres
+        )
         && request.resource.data.horariosDisponibles is list
         && request.resource.data.horariosDisponibles.size() > 0
         && request.resource.data.calificacion == 0

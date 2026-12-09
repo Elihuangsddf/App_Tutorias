@@ -9,6 +9,7 @@ import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
 import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
 import 'package:app_tutorias/repositories/repositorioTutores.dart';
 import 'package:app_tutorias/core/routes/rutasAplicacion.dart';
+import 'seleccion_tutor.dart';
 
 AppTutorias crearAplicacion() {
   return AppTutorias(
@@ -210,27 +211,12 @@ void main() {
       );
       await probador.enterText(find.byType(TextField).at(2), 'Clave123!');
       await probador.enterText(find.byType(TextField).at(3), 'OtraClave!');
-      await probador.enterText(
-        find.byType(TextField).at(4),
-        'Matemáticas, Física',
-      );
-      await probador.enterText(
-        find.byType(TextField).at(5),
-        'Lunes 08:00 - 10:00',
-      );
       await probador.ensureVisible(find.text('Registrarme'));
       await probador.tap(find.text('Registrarme'));
       await probador.pumpAndSettle();
       expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
       await probador.enterText(find.byType(TextField).at(3), 'Clave123!');
-      await probador.enterText(
-        find.byType(TextField).at(4),
-        'Matemáticas, Física',
-      );
-      await probador.enterText(
-        find.byType(TextField).at(5),
-        'Lunes 08:00 - 10:00',
-      );
+      await seleccionarPerfilTutor(probador);
       await probador.ensureVisible(find.text('Registrarme'));
       await probador.tap(find.text('Registrarme'));
       await probador.pumpAndSettle();

@@ -8,10 +8,9 @@ El proyecto aborda el **rezago académico** como problemática social, alineado 
 **ODS 4 (Educación de calidad)** de la Agenda 2030: facilitar el acceso a apoyo académico entre
 pares dentro de la misma comunidad estudiantil.
 
-> **Etapa 1 — MVP local.** Sin backend, sin Firebase y sin persistencia: los datos viven en
-> memoria mientras la app está abierta. La arquitectura ya está preparada para conectar
-> Firebase en la Etapa 2 mediante nuevas implementaciones del Repository.
-> La conexión directa experimental con PostgreSQL se conserva aparte y no se utiliza al iniciar el MVP.
+> **Demostración local.** `lib/main.dart` usa datos en memoria.
+> **Modo Firebase.** `lib/main_firebase.dart` usa Firebase Auth para las cuentas y
+> Cloud Firestore para los perfiles de usuario y tutor.
 
 ---
 
@@ -116,10 +115,9 @@ Por ejemplo, `pantallaNuevaSolicitud.dart` recoge materia, horario y mensaje;
 Los datos de ejemplo están en `lib/repositories/datosEjemplo.dart`; los cambios realizados
 durante la ejecución se conservan únicamente en memoria.
 
-La implementación `PostgresAuthRepository` está separada en `lib/repositories/postgres/`.
-Se conserva como alternativa experimental de escritorio y no se importa desde el arranque
-del MVP. La conexión con Firebase queda prevista para la Etapa 2 mediante implementaciones
-que cumplan los mismos contratos.
+El arranque `lib/main_firebase.dart` usa `FirebaseAuthRepository` para las cuentas
+y `FirebaseTutoresRepository` para el catálogo. Ambos usan los mismos contratos
+que la demostración local.
 
 ### Navegación y acceso
 
@@ -181,12 +179,11 @@ lib/
 │   ├── controladorSolicitudes.dart
 │   └── controladorTutores.dart
 └── repositories/
+    ├── autenticacionFirebase.dart
     ├── datosEjemplo.dart
     ├── repositorioAutenticacion.dart
     ├── repositorioSolicitudes.dart
-    ├── repositorioTutores.dart
-    └── postgres/
-        └── repositorioAutenticacionPostgres.dart
+    └── repositorioTutores.dart
 ```
 
 ### Dónde editar cada parte
@@ -324,9 +321,8 @@ Todas usan la contraseña de demostración **`admin1234`**.
 | `ana.tutor@tutopar.local` | Tutor | Solicitudes recibidas |
 | `admin@tutopar.local` | Administrador | Panel de administración |
 
-Las cuentas nuevas se conservan al cerrar sesión, pero se pierden al cerrar o reiniciar la
-aplicación. La versión de entrega utiliza datos ficticios en memoria. La implementación
-PostgreSQL del repositorio es un experimento de escritorio separado y no se ejecuta en el MVP.
+Las cuentas nuevas de la demostración local se conservan al cerrar sesión, pero se pierden
+al cerrar o reiniciar la aplicación. En el modo Firebase las cuentas se crean en Firebase Auth.
 
 ## Cómo ejecutar el proyecto
 
@@ -350,6 +346,9 @@ flutter test
 # Ejecutar en escritorio o en el navegador
 flutter run -d windows
 flutter run -d edge
+
+# Ejecutar la versión Firebase en Chrome con lib/firebase_options.dart configurado
+flutter run -d chrome -t lib/main_firebase.dart
 
 # Generar el APK de demostración
 flutter build apk --debug
@@ -385,29 +384,24 @@ El formulario utiliza una sola función para validar el mensaje al escribir y al
 | Pruebas automatizadas | 26 pruebas: credenciales, registro, permisos, filtros, arranque real local, flujos visuales y aparición de tutores registrados en alumno y administrador. |
 | Análisis del código | Sin errores ni advertencias en `lib` y `test` (5 de noviembre de 2026). |
 | APK de entrega | Compilado en `build/app/outputs/flutter-apk/app-debug.apk`; la instalación y demo en dispositivo deben confirmarse. |
-| Autenticación real y persistencia | Pendientes para la Etapa 2. |
+| Autenticación real y persistencia | El arranque Firebase conecta cuentas, perfiles y catálogo. Las solicitudes de esta versión se conservan en memoria. |
 
 
 ---
 
 ## Etapa 2 (backlog)
 
-La Etapa 2 de la rúbrica utiliza **Firebase Auth y Firestore**. Los contratos de los repositorios
-permiten agregar las implementaciones remotas y seleccionarlas en `main.dart`.
+La Etapa 2 de la rúbrica utiliza **Firebase Auth y Firestore**. El punto de entrada
+`lib/main_firebase.dart` selecciona las implementaciones remotas disponibles.
 
 | Prioridad | Trabajo pendiente | Criterio de aceptación propuesto |
 |---|---|---|
-| Must | Implementación de `AuthRepository` con Firebase Auth | Registro, inicio y cierre de sesión sin contraseñas almacenadas por Flutter. |
-| Must | Tutores y solicitudes en Firestore | Los datos se conservan entre dispositivos y se consultan por usuario. |
+| Must | Solicitudes en Firestore | Las solicitudes se conservan entre dispositivos y se consultan por usuario. |
 | Must | Reglas de acceso del servidor | Cada alumno consulta lo suyo y cada tutor responde sus propias solicitudes. |
 | Should | Perfiles de tutores y aprobación administrativa | Un tutor puede proponer su perfil y el administrador aprobarlo. |
 | Should | Notificación de cambios de solicitud | El alumno conoce si se aceptó o rechazó su solicitud. |
 | Could | Intercambio de asesorías y reconocimiento | El equipo delimita esta función a partir de las entrevistas, sin simular que ya existe. |
 | Could | Chat, videollamada y reportes | Requieren definición adicional y quedan fuera del MVP local. |
-
-El experimento de conexión directa a PostgreSQL está en
-`lib/repositories/postgres/repositorioAutenticacionPostgres.dart`. Se conserva como trabajo
-adicional de escritorio; no se exige ni se activa para la entrega local.
 
 ---
 
@@ -451,8 +445,7 @@ Fuentes técnicas consultadas:
 
 - [Flutter](https://docs.flutter.dev/).
 - [Provider](https://pub.dev/packages/provider).
-- [Postgres para Dart](https://pub.dev/packages/postgres).
-- [BCrypt para Dart](https://pub.dev/packages/bcrypt).
+- [Firebase para Flutter](https://firebase.google.com/docs/flutter/setup).
 
 ---
 

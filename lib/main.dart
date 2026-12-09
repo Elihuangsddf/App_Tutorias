@@ -1,5 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
 // Importa los componentes visuales y estilos Material de Flutter.
 import 'package:flutter/material.dart';
 // Importa Provider para compartir y consultar el estado de la aplicación.
@@ -25,13 +26,33 @@ import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
 // Importa repositorioTutores.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/repositories/repositorioTutores.dart';
 
-// Inicia la aplicación y prepara los repositorios de datos de ejemplo.
+import 'firebase_options.dart';
+import 'repositories/autenticacionFirebase.dart';
+import 'repositories/catalogoMaterias.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final firebaseOptions = DefaultFirebaseOptions.currentPlatform;
-  if (firebaseOptions != null) {
-    await Firebase.initializeApp(options: firebaseOptions);
+  if (firebaseOptions == null) {
+    iniciarDemostracion();
+    return;
   }
+  await Firebase.initializeApp(options: firebaseOptions);
+  final firestore = FirebaseFirestore.instance;
+  runApp(
+    AppTutorias(
+      repositorioAutenticacion: FirebaseAuthRepository(
+        FirebaseAuth.instance,
+        firestore,
+      ),
+      repositorioTutores: FirebaseTutoresRepository(firestore),
+      repositorioSolicitudes: MockSolicitudesRepository(),
+      catalogoMaterias: CatalogoMateriasFirebase(firestore),
+    ),
+  );
+}
+
+void iniciarDemostracion() {
   // Etapa 1: usa cuentas locales y funciona sin servidor, red ni credenciales externas.
   final AuthRepository repositorioAutenticacion = MockAuthRepository();
   // Prepara el repositorio del catálogo sin permitir reasignarlo.
@@ -71,6 +92,7 @@ class AppTutorias extends StatelessWidget {
     required this.repositorioTutores,
     // Solicita el repositorio de solicitudes.
     required this.repositorioSolicitudes,
+    this.catalogoMaterias,
     // Cierra el bloque de AppTutorias y termina la instrucción.
   });
 
@@ -80,6 +102,7 @@ class AppTutorias extends StatelessWidget {
   final TutoresRepository repositorioTutores;
   // Declara el repositorio de solicitudes sin permitir reasignarlo.
   final SolicitudesRepository repositorioSolicitudes;
+  final CatalogoMaterias? catalogoMaterias;
 
   // Indica que se implementa un método definido por la clase de Flutter o el contrato.
   @override
@@ -89,6 +112,12 @@ class AppTutorias extends StatelessWidget {
     return MultiProvider(
       // Establece los controladores compartidos de la aplicación al valor indicado.
       providers: [
+        Provider<CatalogoMaterias>(
+          create: (_) => catalogoMaterias ?? CatalogoMateriasLocal(),
+          dispose: (_, catalogo) {
+            if (catalogo is CatalogoMateriasLocal) catalogo.dispose();
+          },
+        ),
         // Crea un proveedor de estado que notifica cambios.
         ChangeNotifierProvider(
           // Define la función que crea el controlador compartido mediante una función.
