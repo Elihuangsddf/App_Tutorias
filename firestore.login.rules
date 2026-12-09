@@ -10,6 +10,23 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    function gestionaCuenta(uid) {
+      return esAdministrador()
+        && !esTitular(uid)
+        && !exists(/databases/$(database)/documents/admins/$(uid));
+    }
+
+    function cuentaVigente() {
+      let perfil = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return exists(perfil) && get(perfil).data.get('activo', true) != false;
+    }
+
+    function avanzoRevision() {
+      let catalogo = /databases/$(database)/documents/catalogos/materias;
+      return getAfter(catalogo).data.get('revisionPerfiles', 0)
+        == (exists(catalogo) ? get(catalogo).data.get('revisionPerfiles', 0) : 0) + 1;
+    }
+
     match /admins/{uid} {
       allow get: if esTitular(uid);
     }
@@ -17,28 +34,45 @@ service cloud.firestore {
     match /catalogos/materias {
       allow get: if true;
       allow create, update: if esAdministrador()
-        && request.resource.data.keys().hasOnly(['nombres'])
-        && request.resource.data.nombres is list;
+        && request.resource.data.keys().hasOnly(['nombres', 'revisionPerfiles'])
+        && request.resource.data.nombres is list
+        && request.resource.data.get('revisionPerfiles', 0) is int;
+      allow update: if request.auth != null
+        && !exists(/databases/$(database)/documents/tutores/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/tutores/$(request.auth.uid))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revisionPerfiles'])
+        && avanzoRevision();
     }
 
     match /usuarios/{uid} {
       allow get: if esTitular(uid) || esAdministrador();
       allow list: if esAdministrador();
-      allow create: if esTitular(uid)
-        && !esAdministrador()
+      allow create: if (gestionaCuenta(uid) ||
+          (esTitular(uid) && !esAdministrador()
+            && request.resource.data.correo == request.auth.token.email))
         && request.resource.data.keys().hasOnly(['id', 'nombre', 'correo', 'rol'])
         && request.resource.data.id == uid
         && request.resource.data.nombre is string
         && request.resource.data.nombre.size() > 0
-        && request.resource.data.correo == request.auth.token.email
+        && request.resource.data.correo is string
         && (request.resource.data.rol == 'alumno'
           || (request.resource.data.rol == 'tutor'
             && existsAfter(/databases/$(database)/documents/tutores/$(uid))));
+      allow update: if gestionaCuenta(uid)
+        && resource.data.rol in ['alumno', 'tutor']
+        && resource.data.get('activo', true) != false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'activo'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.get('activo', true) is bool
+        && (request.resource.data.get('activo', true) != false
+            || !existsAfter(/databases/$(database)/documents/tutores/$(uid)));
     }
 
     match /tutores/{uid} {
-      allow read: if request.auth != null;
-      allow create: if esTitular(uid)
+      allow read: if request.auth != null && (esAdministrador() || cuentaVigente());
+      allow create: if (esTitular(uid) || gestionaCuenta(uid))
+        && avanzoRevision()
         && getAfter(/databases/$(database)/documents/usuarios/$(uid)).data.rol == 'tutor'
         && request.resource.data.keys().hasOnly([
           'id', 'nombre', 'materias', 'calificacion', 'horariosDisponibles', 'descripcion', 'foto'
@@ -53,9 +87,28 @@ service cloud.firestore {
         )
         && request.resource.data.horariosDisponibles is list
         && request.resource.data.horariosDisponibles.size() > 0
-        && request.resource.data.calificacion == 0
-        && request.resource.data.descripcion == ''
+        && (esAdministrador()
+            ? (request.resource.data.calificacion is number
+                && request.resource.data.calificacion >= 0
+                && request.resource.data.calificacion <= 5
+                && request.resource.data.descripcion is string)
+            : (request.resource.data.calificacion == 0
+                && request.resource.data.descripcion == ''))
         && request.resource.data.foto == '';
+      allow update: if esAdministrador() && avanzoRevision()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nombre', 'materias', 'horariosDisponibles', 'calificacion', 'descripcion'
+        ])
+        && request.resource.data.materias is list
+        && request.resource.data.materias.hasOnly(resource.data.materias.concat(
+          getAfter(/databases/$(database)/documents/catalogos/materias).data.nombres
+        ))
+        && request.resource.data.horariosDisponibles is list
+        && request.resource.data.calificacion is number
+        && request.resource.data.calificacion >= 0
+        && request.resource.data.calificacion <= 5;
+      allow delete: if gestionaCuenta(uid) && avanzoRevision()
+        && getAfter(/databases/$(database)/documents/usuarios/$(uid)).data.activo == false;
     }
   }
 }

@@ -18,7 +18,29 @@ class SesionProvider extends ChangeNotifier {
   final AuthRepository _repositorio;
 
   bool get puedeGestionarCuentas =>
-      rol == Rol.administrador && _repositorio is GestionCuentas;
+      rol == Rol.administrador &&
+      (_repositorio is GestionCuentas || _repositorio is GestionCuentasRemotas);
+
+  bool get gestionCuentaFirebase => _repositorio is GestionCuentasRemotas;
+
+  Future<Tutor?> cargarPerfilAdministracion(String id) async {
+    if (!puedeGestionarCuentas) {
+      throw const ErrorAutenticacion('Se requiere una sesión administrativa.');
+    }
+    final repositorio = _repositorio;
+    if (repositorio is GestionCuentasRemotas) {
+      return (repositorio as GestionCuentasRemotas).cargarPerfilTutor(id);
+    }
+    return perfilTutor(id);
+  }
+
+  Future<void> enviarRestablecimientoAdministracion(String correo) async {
+    final repositorio = _repositorio;
+    if (rol != Rol.administrador || repositorio is! GestionCuentasRemotas) {
+      throw const ErrorAutenticacion('Se requiere una sesión administrativa.');
+    }
+    await (repositorio as GestionCuentasRemotas).enviarRestablecimiento(correo);
+  }
 
   Future<void> restaurarSesion() async {
     final repositorio = _repositorio;
@@ -58,13 +80,24 @@ class SesionProvider extends ChangeNotifier {
   Future<void> guardarCuenta(
     Usuario usuario,
     String contrasena,
-    Tutor? perfil,
-  ) async {
+    Tutor? perfil, {
+    bool crear = false,
+  }) async {
+    final repositorio = _repositorio;
+    if (rol == Rol.administrador && repositorio is GestionCuentasRemotas) {
+      return (repositorio as GestionCuentasRemotas).guardarCuentaRemota(
+        usuario, contrasena, perfil, crear: crear,
+      );
+    }
     // Entrega también los errores de permisos como resultado asíncrono.
     await _gestionAdministrativa().guardarCuenta(usuario, contrasena, perfil);
   }
   // Impide que alumnos y tutores eliminen cuentas.
   Future<void> borrarCuenta(String id) async {
+    final repositorio = _repositorio;
+    if (rol == Rol.administrador && repositorio is GestionCuentasRemotas) {
+      return (repositorio as GestionCuentasRemotas).retirarAcceso(id);
+    }
     // Comprueba el permiso antes de eliminar los datos relacionados.
     await _gestionAdministrativa().borrarCuenta(id);
   }

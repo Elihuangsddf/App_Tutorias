@@ -76,7 +76,11 @@ class _SelectorMateriasState extends State<_SelectorMaterias> {
       StreamBuilder<List<String>>(
         stream: _materias,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
+            return const LinearProgressIndicator();
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
             return TextButton(
               onPressed: () => setState(() {
                 _materias = context.read<CatalogoMaterias>().observar();
@@ -86,7 +90,6 @@ class _SelectorMateriasState extends State<_SelectorMaterias> {
               ),
             );
           }
-          if (!snapshot.hasData) return const LinearProgressIndicator();
           final opciones = {
             ...snapshot.data!,
             if (widget.conservarAnteriores) ...widget.seleccionadas,

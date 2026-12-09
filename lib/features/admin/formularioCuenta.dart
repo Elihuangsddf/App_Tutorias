@@ -9,15 +9,46 @@ import 'package:app_tutorias/core/widgets/camposPerfilTutor.dart';
 
 // Devuelve true cuando se guardaron los cambios.
 Future<bool?> abrirFormularioCuenta(BuildContext contexto, {Usuario? cuenta}) {
+  final perfil = cuenta?.rol == Rol.tutor
+      ? contexto.read<SesionProvider>().cargarPerfilAdministracion(cuenta!.id)
+      : null;
   return showDialog<bool>(
     context: contexto,
-    builder: (_) => FormularioCuenta(cuenta: cuenta),
+    builder: (context) {
+      if (perfil == null) return FormularioCuenta(cuenta: cuenta);
+      return FutureBuilder<Tutor?>(
+        future: perfil,
+        builder: (context, resultado) {
+          if (resultado.connectionState != ConnectionState.done) {
+            return const AlertDialog(
+              content: Center(
+                heightFactor: 1,
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+          if (resultado.hasError) {
+            return AlertDialog(
+              content: const Text('No se pudo cargar el perfil del tutor.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cerrar'),
+                ),
+              ],
+            );
+          }
+          return FormularioCuenta(cuenta: cuenta, perfil: resultado.data);
+        },
+      );
+    },
   );
 }
 
 class FormularioCuenta extends StatefulWidget {
-  const FormularioCuenta({super.key, this.cuenta});
+  const FormularioCuenta({super.key, this.cuenta, this.perfil});
   final Usuario? cuenta;
+  final Tutor? perfil;
   @override
   State<FormularioCuenta> createState() => _FormularioCuentaState();
 }
@@ -34,16 +65,16 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
   Rol rol = Rol.alumno;
   double puntuacion = 0;
   bool guardando = false;
+  bool enviandoRestablecimiento = false;
   String? error;
+  String? aviso;
 
   @override
   void initState() {
     super.initState();
     // Precarga los datos existentes conservando la contraseña privada.
     final cuenta = widget.cuenta;
-    final perfil = cuenta == null
-        ? null
-        : context.read<SesionProvider>().perfilTutor(cuenta.id);
+    final perfil = widget.perfil;
     nombre.text = cuenta?.nombre ?? '';
     correo.text = cuenta?.correo ?? '';
     rol = cuenta?.rol ?? Rol.alumno;
@@ -56,12 +87,7 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
   @override
   void dispose() {
     // Libera los controladores al cerrar el formulario.
-    for (final controlador in [
-      nombre,
-      correo,
-      contrasena,
-      descripcion,
-    ]) {
+    for (final controlador in [nombre, correo, contrasena, descripcion]) {
       controlador.dispose();
     }
     super.dispose();
@@ -94,13 +120,14 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
               calificacion: puntuacion,
               horariosDisponibles: horarios,
               descripcion: descripcion.text.trim(),
-              foto: context.read<SesionProvider>().perfilTutor(id)?.foto ?? '',
+              foto: widget.perfil?.foto ?? '',
             )
           : null;
       await context.read<SesionProvider>().guardarCuenta(
         usuario,
         contrasena.text,
         perfil,
+        crear: widget.cuenta == null,
       );
       if (mounted) {
         Navigator.pop(context, true);
@@ -132,12 +159,14 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
     TextEditingController controlador, {
     bool obligatorio = true,
     bool secreto = false,
+    bool editable = true,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         controller: controlador,
         enabled: !guardando,
+        readOnly: !editable,
         obscureText: secreto,
         decoration: InputDecoration(labelText: etiqueta),
         validator: (valor) => obligatorio && (valor ?? '').trim().isEmpty
@@ -147,8 +176,31 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
     );
   }
 
+  Future<void> enviarRestablecimiento() async {
+    setState(() {
+      enviandoRestablecimiento = true;
+      aviso = null;
+      error = null;
+    });
+    try {
+      await context.read<SesionProvider>().enviarRestablecimientoAdministracion(
+        correo.text,
+      );
+      if (mounted) {
+        setState(() => aviso = 'Solicitud de restablecimiento enviada.');
+      }
+    } on ErrorAutenticacion catch (fallo) {
+      if (mounted) setState(() => error = fallo.mensaje);
+    } finally {
+      if (mounted) setState(() => enviandoRestablecimiento = false);
+    }
+  }
+
   @override
   Widget build(BuildContext contexto) {
+    final editandoFirebase =
+        widget.cuenta != null &&
+        contexto.read<SesionProvider>().gestionCuentaFirebase;
     return AlertDialog(
       title: Text(widget.cuenta == null ? 'Crear cuenta' : 'Modificar cuenta'),
       content: SizedBox(
@@ -160,15 +212,27 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 campo('Nombre completo', nombre),
-                campo('Correo electrónico', correo),
                 campo(
-                  widget.cuenta == null
-                      ? 'Contraseña (mínimo 8 caracteres)'
-                      : 'Nueva contraseña (vacío conserva la actual)',
-                  contrasena,
-                  obligatorio: widget.cuenta == null,
-                  secreto: true,
+                  'Correo electrónico',
+                  correo,
+                  editable: !editandoFirebase,
                 ),
+                if (editandoFirebase)
+                  TextButton(
+                    onPressed: guardando || enviandoRestablecimiento
+                        ? null
+                        : enviarRestablecimiento,
+                    child: const Text('Enviar enlace para cambiar contraseña'),
+                  )
+                else
+                  campo(
+                    widget.cuenta == null
+                        ? 'Contraseña (mínimo 8 caracteres)'
+                        : 'Nueva contraseña (vacío conserva la actual)',
+                    contrasena,
+                    obligatorio: widget.cuenta == null,
+                    secreto: true,
+                  ),
                 // El rol se elige al crear; editar conserva la relación con las solicitudes.
                 DropdownButtonFormField<Rol>(
                   initialValue: rol,
@@ -228,6 +292,7 @@ class _FormularioCuentaState extends State<FormularioCuenta> {
                 ],
                 if (error != null)
                   Text(error!, style: const TextStyle(color: Colors.red)),
+                if (aviso != null) Text(aviso!),
               ],
             ),
           ),

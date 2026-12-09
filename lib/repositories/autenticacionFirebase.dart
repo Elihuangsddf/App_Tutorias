@@ -1,13 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/modeloTutor.dart';
 import '../models/modeloUsuario.dart';
 import 'repositorioAutenticacion.dart';
 import 'repositorioTutores.dart';
 import 'catalogoMaterias.dart';
+import 'gestionCuentas.dart';
 
-class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
+class FirebaseAuthRepository
+    implements SesionPersistente, RegistroConPerfil, GestionCuentasRemotas {
   FirebaseAuthRepository(this._auth, this._db);
 
   final FirebaseAuth _auth;
@@ -15,6 +18,173 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
 
   CollectionReference<Map<String, dynamic>> get _usuarios =>
       _db.collection('usuarios');
+
+  @override
+  Future<Tutor?> cargarPerfilTutor(String id) =>
+      FirebaseTutoresRepository(_db).obtenerTutorPorId(id);
+
+  @override
+  Future<void> enviarRestablecimiento(String correo) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: correo.trim());
+    } on FirebaseAuthException catch (error) {
+      throw _errorAuth(error);
+    }
+  }
+
+  @override
+  Future<void> guardarCuentaRemota(
+    Usuario usuario,
+    String contrasena,
+    Tutor? perfil, {
+    required bool crear,
+  }) async {
+    if (usuario.rol == Rol.administrador) {
+      throw const ErrorAutenticacion(
+        'Las cuentas administradoras se gestionan en Firebase.',
+      );
+    }
+    if (crear && contrasena.length < 8) {
+      throw const ErrorAutenticacion(
+        'La contraseña debe tener al menos 8 caracteres.',
+      );
+    }
+    try {
+      if (crear) {
+        await _altaAdministrativa(usuario, contrasena, perfil);
+      } else {
+        await _guardarPerfilAdministrativo(usuario, perfil, crear: false);
+      }
+    } on FirebaseAuthException catch (error) {
+      throw _errorAuth(error);
+    } on FirebaseException catch (error) {
+      throw _errorPerfil(error);
+    }
+  }
+
+  Future<void> _altaAdministrativa(
+    Usuario usuario,
+    String contrasena,
+    Tutor? perfil,
+  ) async {
+    final appAuxiliar = await Firebase.initializeApp(
+      name: 'tutopar-alta-${DateTime.now().microsecondsSinceEpoch}',
+      options: _auth.app.options,
+    );
+    final auxiliar = FirebaseAuth.instanceFor(app: appAuxiliar);
+    try {
+      final cuenta = await _crearORecuperarCuenta(
+        usuario.correo.trim(),
+        contrasena,
+        auth: auxiliar,
+      );
+      final alta = Usuario(
+        id: cuenta.uid,
+        nombre: usuario.nombre,
+        correo: cuenta.email ?? usuario.correo,
+        rol: usuario.rol,
+      );
+      await _guardarPerfilAdministrativo(alta, perfil, crear: true);
+    } finally {
+      // La sesión del administrador pertenece a la app principal.
+      try {
+        await auxiliar.signOut();
+      } on FirebaseException {
+        // La instancia debe descartarse aun si falla el cierre de su sesión.
+      }
+      try {
+        await appAuxiliar.delete();
+      } on FirebaseException {
+        // Un fallo de limpieza no cambia el resultado de la escritura.
+      }
+    }
+  }
+
+  Future<void> _guardarPerfilAdministrativo(
+    Usuario usuario,
+    Tutor? perfil, {
+    required bool crear,
+  }) async {
+    final registro = _usuarios.doc(usuario.id);
+    final tarjeta = _db.collection('tutores').doc(usuario.id);
+    final catalogo = _db.doc(CatalogoMateriasFirebase.ruta);
+    await _db.runTransaction((tx) async {
+      final anterior = (await tx.get(registro)).data();
+      if (crear
+          ? anterior != null
+          : anterior == null ||
+                anterior['activo'] == false ||
+                anterior['rol'] != usuario.rol.valor) {
+        throw const ErrorAutenticacion(
+          'El perfil ya está registrado o su acceso fue retirado. Actualiza el listado.',
+        );
+      }
+      if (usuario.rol == Rol.tutor) {
+        if (perfil == null ||
+            perfil.horariosDisponibles.isEmpty ||
+            (crear && perfil.materias.isEmpty)) {
+          throw const ErrorAutenticacion(
+            'Indica las materias y los horarios del tutor.',
+          );
+        }
+        final anteriorTutor = (await tx.get(tarjeta)).data();
+        final datosCatalogo = (await tx.get(catalogo)).data();
+        final materias = {
+          ...CatalogoMateriasFirebase.nombres(datosCatalogo),
+          ...(anteriorTutor?['materias'] as List? ?? []).whereType<String>(),
+        };
+        if (!perfil.materias.every(materias.contains)) {
+          throw const ErrorAutenticacion(
+            'Selecciona las materias activas del catálogo.',
+          );
+        }
+        tx.set(tarjeta, {
+          ...perfil.toMap(),
+          'id': usuario.id,
+          'nombre': usuario.nombre,
+          'foto': anteriorTutor?['foto'] ?? '',
+        });
+        tx.set(catalogo, {
+          if (datosCatalogo == null) 'nombres': <String>[],
+          'revisionPerfiles': FieldValue.increment(1),
+        }, SetOptions(merge: true));
+      }
+      if (crear) {
+        tx.set(registro, usuario.toMap());
+      } else {
+        tx.update(registro, {'nombre': usuario.nombre});
+      }
+    });
+  }
+
+  @override
+  Future<void> retirarAcceso(String id) async {
+    final registro = _usuarios.doc(id);
+    final tarjeta = _db.collection('tutores').doc(id);
+    final catalogo = _db.doc(CatalogoMateriasFirebase.ruta);
+    try {
+      await _db.runTransaction((tx) async {
+        final datos = (await tx.get(registro)).data();
+        if (datos == null || !['alumno', 'tutor'].contains(datos['rol'])) {
+          throw const ErrorAutenticacion(
+            'Solo se pueden retirar cuentas de alumno o tutor.',
+          );
+        }
+        if (datos['activo'] == false) return;
+        if (datos['rol'] == 'tutor' && (await tx.get(tarjeta)).exists) {
+          final existeCatalogo = (await tx.get(catalogo)).exists;
+          tx.set(catalogo, {
+            if (!existeCatalogo) 'nombres': <String>[],
+            'revisionPerfiles': FieldValue.increment(1),
+          }, SetOptions(merge: true));
+          tx.delete(tarjeta);
+        }
+        tx.update(registro, {'activo': false});
+      });
+    } on FirebaseException catch (error) {
+      throw _errorPerfil(error);
+    }
+  }
 
   Future<Usuario> _cargarPerfil(User cuenta) async {
     final membresia = await _db
@@ -39,6 +209,11 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
     if (datos == null) {
       throw const ErrorAutenticacion(
         'Esta cuenta no tiene perfil. Si es administradora, revisa que el ID en admins sea su UID de Firebase Auth.',
+      );
+    }
+    if (datos['activo'] == false) {
+      throw const ErrorAutenticacion(
+        'Un administrador retiró el acceso de esta cuenta a TutoPar.',
       );
     }
     final rol = Rol.desdeValor(datos['rol'] as String?);
@@ -174,6 +349,9 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
             _db.collection('tutores').doc(cuenta.uid),
             perfilTutor.toMap(),
           );
+          transaccion.update(_db.doc(CatalogoMateriasFirebase.ruta), {
+            'revisionPerfiles': FieldValue.increment(1),
+          });
         }
       });
       return usuario;
@@ -188,17 +366,22 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
     }
   }
 
-  Future<User> _crearORecuperarCuenta(String correo, String contrasena) async {
+  Future<User> _crearORecuperarCuenta(
+    String correo,
+    String contrasena, {
+    FirebaseAuth? auth,
+  }) async {
+    final sesion = auth ?? _auth;
     UserCredential acceso;
     try {
-      acceso = await _auth.createUserWithEmailAndPassword(
+      acceso = await sesion.createUserWithEmailAndPassword(
         email: correo,
         password: contrasena,
       );
     } on FirebaseAuthException catch (error) {
       if (error.code != 'email-already-in-use') rethrow;
       // Permite reintentar un alta si Auth creó la cuenta y Firestore falló.
-      acceso = await _auth.signInWithEmailAndPassword(
+      acceso = await sesion.signInWithEmailAndPassword(
         email: correo,
         password: contrasena,
       );
@@ -222,6 +405,7 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
       const GetOptions(source: Source.server),
     );
     final usuarios = directorio.docs
+        .where((doc) => doc.data()['activo'] != false)
         .map((doc) => Usuario.fromMap({...doc.data(), 'id': doc.id}))
         .toList();
     final cuenta = _auth.currentUser;
@@ -247,13 +431,14 @@ class FirebaseAuthRepository implements SesionPersistente, RegistroConPerfil {
         _ => 'No se pudo autenticar la cuenta.',
       });
 
-  ErrorAutenticacion _errorPerfil(FirebaseException error) =>
-      ErrorAutenticacion(switch (error.code) {
-        'permission-denied' =>
-          'Firebase Auth validó tu cuenta, pero Firestore rechazó el acceso. Revisa las reglas publicadas de admins y usuarios.',
-        'unavailable' => 'Firestore no está disponible. Inténtalo de nuevo.',
-        _ => 'No se pudo cargar o guardar el perfil en Firestore.',
-      });
+  ErrorAutenticacion _errorPerfil(
+    FirebaseException error,
+  ) => ErrorAutenticacion(switch (error.code) {
+    'permission-denied' =>
+      'Firebase Auth validó tu cuenta, pero Firestore rechazó el acceso. Revisa las reglas publicadas de admins y usuarios.',
+    'unavailable' => 'Firestore no está disponible. Inténtalo de nuevo.',
+    _ => 'No se pudo cargar o guardar el perfil en Firestore.',
+  });
 }
 
 class FirebaseTutoresRepository implements TutoresRepository {

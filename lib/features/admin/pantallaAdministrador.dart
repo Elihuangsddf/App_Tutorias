@@ -37,12 +37,15 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
 
   // Solicita confirmación antes de eliminar una cuenta y su perfil.
   Future<void> _borrar(Usuario cuenta) async {
+    final enFirebase = context.read<SesionProvider>().gestionCuentaFirebase;
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (contexto) => AlertDialog(
-        title: const Text('Borrar cuenta'),
+        title: Text(enFirebase ? 'Retirar acceso' : 'Borrar cuenta'),
         content: Text(
-          '¿Borrar a ${cuenta.nombre}? Su perfil también se eliminará. Las solicitudes anteriores conservarán su historial.',
+          enFirebase
+              ? '¿Retirar el acceso de ${cuenta.nombre} a TutoPar? Se conservará el historial de solicitudes.'
+              : '¿Borrar a ${cuenta.nombre}? Su perfil también se eliminará. Las solicitudes anteriores conservarán su historial.',
         ),
         actions: [
           TextButton(
@@ -51,7 +54,7 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(contexto, true),
-            child: const Text('Borrar'),
+            child: Text(enFirebase ? 'Retirar acceso' : 'Borrar'),
           ),
         ],
       ),
@@ -185,7 +188,9 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
                               icon: const Icon(Icons.edit_outlined),
                             ),
                             IconButton(
-                              tooltip: 'Borrar ${cuenta.nombre}',
+                              tooltip: context.read<SesionProvider>().gestionCuentaFirebase
+                                  ? 'Retirar acceso a ${cuenta.nombre}'
+                                  : 'Borrar ${cuenta.nombre}',
                               onPressed: () => _borrar(cuenta),
                               icon: const Icon(Icons.delete_outline),
                             ),
