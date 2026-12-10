@@ -15,8 +15,8 @@ import 'package:app_tutorias/core/widgets/botonesAplicacion.dart';
 import 'package:app_tutorias/core/widgets/avisoSinResultados.dart';
 // Importa botonesFiltro.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/botonesFiltro.dart';
-// Importa avatarIniciales.dart para utilizar sus clases y funciones.
-import 'package:app_tutorias/core/widgets/avatarIniciales.dart';
+// Importa avatarTutor.dart para mostrar la foto o las iniciales.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
 // Importa tarjetaSeccion.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/tarjetaSeccion.dart';
 // Importa indicadoresCarga.dart para utilizar sus clases y funciones.
@@ -146,8 +146,22 @@ class _DetalleTutorScreenState extends State<DetalleTutorScreen> {
         title: const Text('Perfil del tutor'),
         // Cierra la configuración de AppBar.
       ),
-      // Establece el contenido principal de la pantalla al valor indicado.
-      body: _cuerpo(estadoDatos, tutor),
+      // Centra el contenido y evita líneas demasiado anchas en escritorio.
+      body: Center(
+        // Establece el ancho máximo de lectura al valor indicado.
+        child: ConstrainedBox(
+          // Limita el ancho sin afectar los teléfonos.
+          constraints: const BoxConstraints(
+            // Establece el ancho máximo al valor indicado.
+            maxWidth: AppSpacing.anchoMaximoContenido,
+            // Cierra la configuración de BoxConstraints.
+          ),
+          // Establece el contenido principal de la pantalla al valor indicado.
+          child: _cuerpo(estadoDatos, tutor),
+          // Cierra la configuración de ConstrainedBox.
+        ),
+        // Cierra la configuración de Center.
+      ),
       // Cierra la configuración de Scaffold y termina la instrucción.
     );
     // Cierra el bloque de build.
@@ -235,7 +249,13 @@ class _DetalleTutorScreenState extends State<DetalleTutorScreen> {
               // Establece la lista de componentes visuales hijos al valor indicado.
               children: [
                 // Crea un contenido centrado.
-                Center(child: InitialsAvatar(nombre: tutor.nombre, tamano: 72)),
+                Center(
+                  child: AvatarTutor(
+                    nombre: tutor.nombre,
+                    foto: tutor.foto,
+                    tamano: 72,
+                  ),
+                ),
                 // Crea un espacio o caja de tamaño fijo con valores constantes.
                 const SizedBox(height: 18),
                 // Crea un contenido centrado.

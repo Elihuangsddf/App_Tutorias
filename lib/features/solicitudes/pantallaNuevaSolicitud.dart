@@ -21,8 +21,8 @@ import 'package:app_tutorias/core/widgets/campoTexto.dart';
 import 'package:app_tutorias/core/widgets/avisoSinResultados.dart';
 // Importa botonesFiltro.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/botonesFiltro.dart';
-// Importa avatarIniciales.dart para utilizar sus clases y funciones.
-import 'package:app_tutorias/core/widgets/avatarIniciales.dart';
+// Importa avatarTutor.dart para utilizar sus clases y funciones.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
 // Importa modeloTutor.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/models/modeloTutor.dart';
 // Importa controladorSolicitudes.dart para utilizar sus clases y funciones.
@@ -583,15 +583,17 @@ class _SolicitudFormScreenState extends State<SolicitudFormScreen> {
       child: Row(
         // Establece la lista de componentes visuales hijos al valor indicado.
         children: [
-          // Crea un avatar con las iniciales del nombre.
-          InitialsAvatar(
+          // Crea un avatar con la foto del tutor o sus iniciales.
+          AvatarTutor(
             // Establece el nombre al valor indicado.
             nombre: tutor.nombre,
+            // Muestra la foto guardada en el perfil, si existe.
+            foto: tutor.foto,
             // Establece el tamaño del componente al valor indicado.
             tamano: 44,
             // Establece el color de fondo al valor indicado.
             colorFondo: Colors.transparent,
-            // Cierra la configuración de InitialsAvatar.
+            // Cierra la configuración de AvatarTutor.
           ),
           // Crea un espacio o caja de tamaño fijo con valores constantes.
           const SizedBox(width: 12),

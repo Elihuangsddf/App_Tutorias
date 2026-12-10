@@ -37,7 +37,9 @@ class Tutor {
   // Declara la descripción del tutor sin permitir reasignarlo.
   final String descripcion;
 
-  /// Ruta del asset de la foto, por ejemplo `assets/images/tutor_1.png`.
+  /// Ruta de asset local o URL de Firebase Storage con la foto del tutor.
+  ///
+  /// Vacío significa que la interfaz muestra las iniciales del nombre.
   // Declara la ruta de la fotografía sin permitir reasignarlo.
   final String foto;
 
