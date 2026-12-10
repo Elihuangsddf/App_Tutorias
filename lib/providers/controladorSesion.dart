@@ -60,12 +60,26 @@ class SesionProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
   // Consulta el perfil actual para precargar el formulario de edición.
   Tutor? perfilTutor(String id) => _repositorio is GestionCuentas
       ? (_repositorio as GestionCuentas).perfilesTutores
             .where((perfil) => perfil.id == id)
             .firstOrNull
       : null;
+
+  /// Carga el perfil desde el repositorio local o desde Firestore.
+  ///
+  /// La pantalla "Mi perfil" usa esta versión asíncrona para funcionar igual
+  /// con los datos en memoria y con el documento `tutores/{uid}`.
+  Future<Tutor?> cargarPerfilTutor(String id) async {
+    final repositorio = _repositorio;
+    if (repositorio is GestionCuentasRemotas) {
+      return (repositorio as GestionCuentasRemotas).cargarPerfilTutor(id);
+    }
+    return perfilTutor(id);
+  }
+
   // Comprueba el permiso tanto al crear como al editar o borrar.
   GestionCuentas _gestionAdministrativa() {
     if (rol != Rol.administrador || _repositorio is! GestionCuentas) {
@@ -86,12 +100,16 @@ class SesionProvider extends ChangeNotifier {
     final repositorio = _repositorio;
     if (rol == Rol.administrador && repositorio is GestionCuentasRemotas) {
       return (repositorio as GestionCuentasRemotas).guardarCuentaRemota(
-        usuario, contrasena, perfil, crear: crear,
+        usuario,
+        contrasena,
+        perfil,
+        crear: crear,
       );
     }
     // Entrega también los errores de permisos como resultado asíncrono.
     await _gestionAdministrativa().guardarCuenta(usuario, contrasena, perfil);
   }
+
   // Impide que alumnos y tutores eliminen cuentas.
   Future<void> borrarCuenta(String id) async {
     final repositorio = _repositorio;
@@ -104,8 +122,8 @@ class SesionProvider extends ChangeNotifier {
 
   /// Guarda los datos públicos del tutor que tiene la sesión abierta.
   ///
-  /// En la Etapa 1 el perfil vive en memoria. Cuando se conecte Firestore,
-  /// esta misma llamada actualizará el documento `tutores/{uid}`.
+  /// Con los datos en memoria actualiza `MockAuthRepository`; en modo Firebase
+  /// escribe `tutores/{uid}` y refresca el catálogo.
   Future<void> actualizarPerfilTutor(Tutor perfil) async {
     final usuario = _usuario;
     // Solo el tutor dueño del perfil puede modificarlo.
@@ -117,13 +135,17 @@ class SesionProvider extends ChangeNotifier {
       );
     }
     final repositorio = _repositorio;
-    if (repositorio is! GestionCuentas) {
+    if (repositorio is GestionCuentasRemotas) {
+      await (repositorio as GestionCuentasRemotas).actualizarPerfilTutor(
+        perfil,
+      );
+    } else if (repositorio is GestionCuentas) {
+      (repositorio as GestionCuentas).guardarPerfil(perfil);
+    } else {
       throw const ErrorAutenticacion(
         'El repositorio actual no permite editar perfiles.',
       );
     }
-    // El cast conserva el tipo concreto después de la comprobación anterior.
-    (repositorio as GestionCuentas).guardarPerfil(perfil);
     notifyListeners();
   }
 
