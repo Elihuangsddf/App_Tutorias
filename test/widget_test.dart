@@ -13,6 +13,18 @@ AppTutorias _crearAplicacion() {
   );
 }
 
+Future<void> _desplazarHasta(WidgetTester probador, Finder destino) async {
+  // Desplaza una lista hasta que aparezca el elemento buscado.
+  for (var intento = 0; intento < 8 && destino.evaluate().isEmpty; intento++) {
+    // Limita los intentos y detiene la búsqueda al encontrarlo.
+    await probador.drag(
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    ); // Desplaza hacia abajo la última lista visible.
+    await probador.pumpAndSettle(); // Espera a que termine cada desplazamiento.
+  } // Termina el ciclo de búsqueda.
+} // Termina la función auxiliar.
+
 void main() {
   testWidgets('flujo alumno: credenciales y catálogo', (probador) async {
     await probador.pumpWidget(_crearAplicacion());
@@ -35,6 +47,10 @@ void main() {
     expect(find.text('Tutores'), findsNWidgets(2));
     expect(find.text('6 tutores disponibles'), findsOneWidget);
     expect(find.text('Ana Martínez'), findsOneWidget);
+    await _desplazarHasta(
+      probador,
+      find.text('Luis Hernández'),
+    ); // Lleva al tutor de prueba al área visible.
     expect(find.text('Luis Hernández'), findsOneWidget);
   });
 
@@ -57,6 +73,10 @@ void main() {
     expect(find.text('Solicitudes recibidas'), findsOneWidget);
     expect(find.text('Hola, Ana'), findsOneWidget);
     expect(find.text('Física'), findsOneWidget);
+    await _desplazarHasta(
+      probador,
+      find.text('Matemáticas'),
+    ); // Lleva la materia de prueba al área visible.
     expect(find.text('Matemáticas'), findsOneWidget);
   });
 }
