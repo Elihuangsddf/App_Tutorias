@@ -150,7 +150,12 @@ enum EstadoSolicitud {
   // Utiliza aceptada con los argumentos indicados.
   aceptada('aceptada', 'Aceptada'),
   // Utiliza rechazada con los argumentos indicados.
-  rechazada('rechazada', 'Rechazada');
+  rechazada('rechazada', 'Rechazada'),
+  // Utiliza cancelada para una solicitud retirada por el alumno.
+  cancelada(
+    'cancelada',
+    'Cancelada',
+  ); // Representa una solicitud retirada por el alumno.
 
   // Define cómo se crea EstadoSolicitud y qué datos recibe.
   const EstadoSolicitud(this.valor, this.etiqueta);
