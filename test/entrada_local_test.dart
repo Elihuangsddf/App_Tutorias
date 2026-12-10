@@ -6,7 +6,7 @@ void main() {
   testWidgets(
     'la entrada real carga el asset e inicia sesión sin base externa',
     (probador) async {
-      aplicacion.main();
+      aplicacion.iniciarDemostracion();
       await probador.pump();
       expect(find.byType(Image), findsOneWidget);
       expect(probador.takeException(), isNull);

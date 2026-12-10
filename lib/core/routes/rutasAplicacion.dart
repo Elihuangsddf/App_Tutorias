@@ -219,7 +219,7 @@ class AppRoutes {
   // Cierra el bloque de instrucciones o la definición.
 }
 
-// Esta protección visual se repetirá en el servidor al conectar PostgreSQL.
+// Las reglas de Firestore protegen las operaciones remotas por rol.
 class _AccesoProtegido extends StatelessWidget {
   // Crea un objeto _AccesoProtegido con los valores indicados.
   const _AccesoProtegido({

@@ -13,6 +13,7 @@ import 'package:app_tutorias/providers/controladorSesion.dart';
 import 'package:app_tutorias/core/theme/temaAplicacion.dart';
 // Representa las cuentas públicas y sus roles sin incluir contraseñas.
 import 'package:app_tutorias/models/modeloUsuario.dart';
+import 'pantallaMaterias.dart';
 
 // Consulta las cuentas reales conservando los permisos y la navegación actuales.
 class PantallaAdministrador extends StatefulWidget {
@@ -36,12 +37,15 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
 
   // Solicita confirmación antes de eliminar una cuenta y su perfil.
   Future<void> _borrar(Usuario cuenta) async {
+    final enFirebase = context.read<SesionProvider>().gestionCuentaFirebase;
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (contexto) => AlertDialog(
-        title: const Text('Borrar cuenta'),
+        title: Text(enFirebase ? 'Retirar acceso' : 'Borrar cuenta'),
         content: Text(
-          '¿Borrar a ${cuenta.nombre}? Su perfil también se eliminará. Las solicitudes anteriores conservarán su historial.',
+          enFirebase
+              ? '¿Retirar el acceso de ${cuenta.nombre} a TutoPar? Se conservará el historial de solicitudes.'
+              : '¿Borrar a ${cuenta.nombre}? Su perfil también se eliminará. Las solicitudes anteriores conservarán su historial.',
         ),
         actions: [
           TextButton(
@@ -50,7 +54,7 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(contexto, true),
-            child: const Text('Borrar'),
+            child: Text(enFirebase ? 'Retirar acceso' : 'Borrar'),
           ),
         ],
       ),
@@ -172,7 +176,8 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
                   // Reserva espacio para las dos líneas del subtítulo.
                   isThreeLine: true,
                   // Protege la cuenta administrativa y ofrece acciones para los otros roles.
-                  trailing: cuenta.rol == Rol.administrador
+                  trailing: cuenta.rol == Rol.administrador ||
+                          !context.read<SesionProvider>().puedeGestionarCuentas
                       ? null
                       : Row(
                           mainAxisSize: MainAxisSize.min,
@@ -183,7 +188,9 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
                               icon: const Icon(Icons.edit_outlined),
                             ),
                             IconButton(
-                              tooltip: 'Borrar ${cuenta.nombre}',
+                              tooltip: context.read<SesionProvider>().gestionCuentaFirebase
+                                  ? 'Retirar acceso a ${cuenta.nombre}'
+                                  : 'Borrar ${cuenta.nombre}',
                               onPressed: () => _borrar(cuenta),
                               icon: const Icon(Icons.delete_outline),
                             ),
@@ -250,15 +257,24 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
           const SizedBox(height: 8),
           // Crea un texto visible.
           Text(usuario?.correo ?? ''),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Gestionar materias'),
+            onPressed: () => Navigator.of(contexto).push(
+              MaterialPageRoute<void>(builder: (_) => const PantallaMaterias()),
+            ),
+          ),
           // Separa la información de sesión de las cuentas registradas.
           const SizedBox(height: 24),
           // Presenta los datos actuales del directorio administrativo.
           // Crea alumnos o tutores desde el panel administrativo.
-          FilledButton.icon(
-            onPressed: () => _editar(),
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text('Crear alumno o tutor'),
-          ),
+          if (contexto.watch<SesionProvider>().puedeGestionarCuentas)
+            FilledButton.icon(
+              onPressed: () => _editar(),
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text('Crear alumno o tutor'),
+            ),
           const SizedBox(height: 16),
           _directorio(),
           // Cierra la lista de elementos.
