@@ -66,7 +66,7 @@ class PrimaryButton extends StatelessWidget {
           // Establece el texto del botón deshabilitado al valor indicado.
           disabledForegroundColor: Colors.white,
           // Establece el espacio interior alrededor del contenido al valor indicado.
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           // Cierra la configuración de styleFrom.
         ),
         // Establece el único componente visual contenido al valor indicado.
@@ -94,13 +94,13 @@ class PrimaryButton extends StatelessWidget {
                 // Cierra la configuración de SizedBox.
               ),
               // Crea un espacio o caja de tamaño fijo con valores constantes.
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               // Termina el primer grupo y añade el siguiente si se cumple la nueva condición. Los puntos ... incorporan los elementos directamente a la lista.
             ] else if (icono != null) ...[
               // Crea un icono.
               Icon(icono, size: 20, color: Colors.white),
               // Crea un espacio o caja de tamaño fijo con valores constantes.
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               // Cierra la lista de elementos.
             ],
             // Utiliza Flexible con los argumentos indicados.
@@ -204,7 +204,7 @@ class SecondaryButton extends StatelessWidget {
             // Cierra la configuración de BorderSide.
           ),
           // Establece el espacio interior alrededor del contenido al valor indicado.
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           // Cierra la configuración de styleFrom.
         ),
         // Establece el único componente visual contenido al valor indicado.
