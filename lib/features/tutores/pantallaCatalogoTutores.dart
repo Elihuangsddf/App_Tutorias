@@ -398,9 +398,11 @@ class _CatalogoTutoresScreenState extends State<CatalogoTutoresScreen> {
                   color: AppColors.morado,
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  Formato.contadorTutores(resultados.length),
-                  style: AppTextStyles.cuerpoFuerte.copyWith(fontSize: 14),
+                Expanded(
+                  child: Text(
+                    Formato.contadorTutores(resultados.length),
+                    style: AppTextStyles.cuerpoFuerte.copyWith(fontSize: 14),
+                  ),
                 ),
               ],
             ),
