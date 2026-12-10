@@ -248,102 +248,72 @@ class _DetalleTutorScreenState extends State<DetalleTutorScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               // Establece la lista de componentes visuales hijos al valor indicado.
               children: [
-                // Crea un contenido centrado.
-                Center(
-                  child: AvatarTutor(
-                    nombre: tutor.nombre,
-                    foto: tutor.foto,
-                    tamano: 72,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
                   ),
-                ),
-                // Crea un espacio o caja de tamaño fijo con valores constantes.
-                const SizedBox(height: 18),
-                // Crea un contenido centrado.
-                Center(
-                  // Establece el único componente visual contenido al valor indicado.
-                  child: Text(
-                    // Utiliza tutor.nombre como parte de la operación actual.
-                    tutor.nombre,
-                    // Establece la alineación del texto al valor indicado.
-                    textAlign: TextAlign.center,
-                    // Establece el estilo visual al valor indicado.
-                    style: AppTextStyles.tituloPrincipal.copyWith(fontSize: 25),
-                    // Cierra la configuración de Text.
+                  decoration: BoxDecoration(
+                    color: AppColors.resumenTinte,
+                    borderRadius: BorderRadius.circular(AppRadii.tarjeta),
                   ),
-                  // Cierra la configuración de Center.
-                ),
-                // Crea un espacio o caja de tamaño fijo con valores constantes.
-                const SizedBox(height: 10),
-                // Crea un contenido centrado.
-                Center(
-                  // Establece el único componente visual contenido al valor indicado.
-                  child: Row(
-                    // Establece el espacio que ocupa el eje principal al valor indicado.
-                    mainAxisSize: MainAxisSize.min,
-                    // Establece la lista de componentes visuales hijos al valor indicado.
+                  child: Column(
                     children: [
-                      // Crea un icono con valores constantes.
-                      const Icon(
-                        // Utiliza Icons.star_rounded como parte de la operación actual.
-                        Icons.star_rounded,
-                        // Establece el tamaño del icono al valor indicado.
-                        size: 20,
-                        // Establece el color al valor indicado.
-                        color: AppColors.ambar,
-                        // Cierra la configuración de Icon.
-                      ),
-                      // Crea un espacio o caja de tamaño fijo con valores constantes.
-                      const SizedBox(width: 6),
-                      // Crea un texto visible.
-                      Text(
-                        // Proporciona este texto al la configuración de Text.
-                        // Una cuenta recién registrada todavía no tiene evaluaciones.
-                        tutor.calificacion == 0
-                            ? 'Sin reseñas'
-                            : '${tutor.calificacion.toStringAsFixed(1)} de 5',
-                        // Establece el estilo visual al valor indicado.
-                        style: const TextStyle(
-                          // Establece la familia tipográfica al valor indicado.
-                          fontFamily: AppTextStyles.inter,
-                          // Establece el tamaño de la letra al valor indicado.
-                          fontSize: 16,
-                          // Establece el grosor de la letra al valor indicado.
-                          fontWeight: FontWeight.w600,
-                          // Establece el color al valor indicado.
-                          color: AppColors.ambarTexto,
-                          // Cierra la configuración de TextStyle.
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: AppColors.superficie,
+                          shape: BoxShape.circle,
                         ),
-                        // Cierra la configuración de Text.
+                        child: AvatarTutor(
+                          nombre: tutor.nombre,
+                          foto: tutor.foto,
+                          tamano: 72,
+                        ),
                       ),
-                      // Cierra la lista de elementos.
+                      const SizedBox(height: 14),
+                      Text(
+                        tutor.nombre,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.tituloPrincipal.copyWith(
+                          fontSize: 25,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.ambarTinte,
+                          borderRadius: BorderRadius.circular(AppRadii.pildora),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 19,
+                              color: AppColors.ambar,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              tutor.calificacion == 0
+                                  ? 'Sin reseñas'
+                                  : '${tutor.calificacion.toStringAsFixed(1)} de 5',
+                              style: const TextStyle(
+                                fontFamily: AppTextStyles.inter,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.ambarTexto,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
-                    // Cierra la configuración de Row.
                   ),
-                  // Cierra la configuración de Center.
-                ),
-                // Crea un espacio o caja de tamaño fijo con valores constantes.
-                const SizedBox(height: 20),
-                // Crea un contenido centrado.
-                Center(
-                  // Establece el único componente visual contenido al valor indicado.
-                  child: Wrap(
-                    // Establece la separación entre elementos al valor indicado.
-                    spacing: 10,
-                    // Establece la separación entre filas al valor indicado.
-                    runSpacing: 10,
-                    // Establece la alineación del contenido al valor indicado.
-                    alignment: WrapAlignment.center,
-                    // Establece la lista de componentes visuales hijos al valor indicado.
-                    children: [
-                      // Recorre tutor.materias y utiliza materia para cada elemento.
-                      for (final materia in tutor.materias)
-                        // Utiliza InfoPill con los argumentos indicados.
-                        InfoPill(texto: materia),
-                      // Cierra la lista de elementos.
-                    ],
-                    // Cierra la configuración de Wrap.
-                  ),
-                  // Cierra la configuración de Center.
                 ),
                 // Crea un espacio o caja de tamaño fijo con valores constantes.
                 const SizedBox(height: 30),
@@ -397,25 +367,17 @@ class _DetalleTutorScreenState extends State<DetalleTutorScreen> {
                 ),
                 // Crea un espacio o caja de tamaño fijo con valores constantes.
                 const SizedBox(height: 24),
-                // Crea un texto visible.
-                Text('Materias', style: AppTextStyles.tituloSeccion),
-                // Crea un espacio o caja de tamaño fijo con valores constantes.
-                const SizedBox(height: 12),
-                // Crea una lista visual que pasa a otra fila si no cabe.
-                Wrap(
-                  // Establece la separación entre elementos al valor indicado.
-                  spacing: 10,
-                  // Establece la separación entre filas al valor indicado.
-                  runSpacing: 10,
-                  // Establece la lista de componentes visuales hijos al valor indicado.
-                  children: [
-                    // Recorre tutor.materias y utiliza materia para cada elemento.
-                    for (final materia in tutor.materias)
-                      // Utiliza InfoPill con los argumentos indicados.
-                      InfoPill(texto: materia),
-                    // Cierra la lista de elementos.
-                  ],
-                  // Cierra la configuración de Wrap.
+                SectionCard(
+                  titulo: 'Materias',
+                  icono: Icons.menu_book_outlined,
+                  contenido: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final materia in tutor.materias)
+                        InfoPill(texto: materia),
+                    ],
+                  ),
                 ),
                 // Crea un espacio o caja de tamaño fijo con valores constantes.
                 const SizedBox(height: 8),

@@ -154,8 +154,16 @@ service cloud.firestore {
       allow update: if request.auth != null
         && request.auth.uid == resource.data.idTutor
         && cuentaVigente()
+        && resource.data.estado == 'pendiente'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
         && request.resource.data.estado in ['aceptada', 'rechazada'];
+      // El alumno puede retirar su propia solicitud mientras siga pendiente.
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.idAlumno
+        && cuentaVigente()
+        && resource.data.estado == 'pendiente'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+        && request.resource.data.estado == 'cancelada';
       allow delete: if esAdministrador();
     }
   }
