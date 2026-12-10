@@ -110,16 +110,45 @@ async function commit(writes, token) {
   return texto ? JSON.parse(texto) : null;
 }
 
+// Ejecuta una consulta con filtro, igual que el catálogo y los paneles de la app.
+async function runQuery(coleccion, campo, valor, token) {
+  const respuesta = await fetch(`${BASE}:runQuery`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: coleccion }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: campo },
+            op: 'EQUAL',
+            value: { stringValue: valor },
+          },
+        },
+        limit: 20,
+      },
+    }),
+  });
+  const texto = await respuesta.text();
+  if (!respuesta.ok) {
+    throw new Error(`runQuery ${coleccion}: ${respuesta.status} ${texto}`);
+  }
+  return JSON.parse(texto).filter((fila) => fila.document).length;
+}
+
 async function main() {
   const admin = await tokenDeAdministracion();
-  const tutor = await signIn(CORREO_TUTOR, admin);
-  const alumno = await signIn(CORREO_ALUMNO, admin);
+  const tutor = await signIn(CORREO_TUTOR);
+  const alumno = await signIn(CORREO_ALUMNO);
 
-  console.log('1/3 · Lectura del catálogo con una cuenta de tutor');
+  console.log('1/4 · Lectura del catálogo con una cuenta de tutor');
   const catalogo = await getDoc('tutores?pageSize=2', tutor.idToken);
   console.log(`   OK · ${catalogo.documents?.length ?? 0} documentos visibles`);
 
-  console.log('2/3 · Actualización del perfil propio');
+  console.log('2/4 · Actualización del perfil propio');
   const perfil = await getDoc(`tutores/${tutor.localId}`, tutor.idToken);
   const campos = perfil.fields;
   const revision = (await getDoc('catalogos/materias', admin)).fields
@@ -156,7 +185,7 @@ async function main() {
     .revisionPerfiles.integerValue;
   console.log(`   OK · revisión ${revision} -> ${revisionNueva}`);
 
-  console.log('3/3 · Creación y lectura de una solicitud');
+  console.log('3/4 · Creación y lectura de una solicitud');
   const idSolicitud = `sol-verificacion-${Date.now()}`;
   await commit(
     [
@@ -182,6 +211,29 @@ async function main() {
   );
   const leida = await getDoc(`solicitudes/${idSolicitud}`, alumno.idToken);
   console.log(`   OK · estado ${leida.fields.estado.stringValue}`);
+
+  console.log('4/4 · Listados filtrados que usan los paneles');
+  const propias = await runQuery(
+    'solicitudes',
+    'idAlumno',
+    alumno.localId,
+    alumno.idToken,
+  );
+  const recibidas = await runQuery(
+    'solicitudes',
+    'idTutor',
+    tutor.localId,
+    tutor.idToken,
+  );
+  const visibles = await runQuery(
+    'tutores',
+    'id',
+    tutor.localId,
+    alumno.idToken,
+  );
+  console.log(
+    `   OK · alumno ${propias}, tutor ${recibidas}, catálogo ${visibles}`,
+  );
 
   await fetch(`${BASE}/solicitudes/${idSolicitud}`, {
     method: 'DELETE',
