@@ -33,7 +33,13 @@ import 'package:app_tutorias/providers/controladorSesion.dart';
 import 'package:app_tutorias/providers/controladorSolicitudes.dart';
 
 // Define las opciones permitidas para el filtro del panel.
-enum _FiltroPanel { todas, pendientes, aceptadas, rechazadas }
+enum _FiltroPanel {
+  todas,
+  pendientes,
+  aceptadas,
+  rechazadas,
+  canceladas,
+} // Incluye filtros para todos los estados visibles.
 
 /// Panel de solicitudes: variante alumno (consulta) y tutor (acepta/rechaza).
 // Define PanelSolicitudesScreen, que representa la pantalla de solicitudes.
@@ -95,6 +101,11 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
     if (estado == EstadoSolicitud.aceptada) {
       // Espera a que termine estadoDatos.aceptar(solicitud.id) antes de continuar.
       await estadoDatos.aceptar(solicitud.id);
+    } else if (estado == EstadoSolicitud.cancelada) {
+      // Atiende la acción del alumno para cancelar.
+      await estadoDatos.cancelar(
+        solicitud.id,
+      ); // Actualiza el estado de la solicitud seleccionada.
       // Ejecuta esta alternativa cuando no se cumplió la condición anterior.
     } else {
       // Espera a que termine estadoDatos.rechazar(solicitud.id) antes de continuar.
@@ -124,24 +135,85 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
       // Cierra el bloque de if.
     }
 
+    final mensaje = switch (estado) {
+      // Selecciona la confirmación adecuada para cada estado.
+      EstadoSolicitud.aceptada =>
+        'Solicitud aceptada.', // Confirma la aceptación del tutor.
+      EstadoSolicitud.rechazada =>
+        'Solicitud rechazada.', // Confirma el rechazo del tutor.
+      EstadoSolicitud.cancelada =>
+        'Solicitud cancelada.', // Confirma la cancelación del alumno.
+      EstadoSolicitud.pendiente =>
+        'Solicitud actualizada.', // Ofrece un mensaje predeterminado.
+    }; // Termina la selección del mensaje.
+
     // Ejecuta mostrarAviso. Muestra un mensaje flotante de información, éxito o error.
     mostrarAviso(
       // Utiliza contexto como parte de la operación actual.
       contexto,
-      // Actualiza estado con = EstadoSolicitud.aceptada.
-      estado == EstadoSolicitud.aceptada
-          // Usa esta alternativa cuando la condición anterior es verdadera.
-          ? 'Solicitud aceptada.'
-          // Usa esta alternativa cuando la condición anterior es falsa.
-          : 'Solicitud rechazada.',
+      mensaje, // Muestra la confirmación del estado aplicado.
       // Establece el resultado que indica si la operación funcionó al valor indicado.
-      exito: estado == EstadoSolicitud.aceptada,
+      exito: // Marca aceptación y cancelación como operaciones exitosas.
+          estado == EstadoSolicitud.aceptada ||
+          estado ==
+              EstadoSolicitud
+                  .cancelada, // Comprueba si el cambio fue aceptar o cancelar.
       // Establece el error o su presentación al valor indicado.
       error: estado == EstadoSolicitud.rechazada,
       // Cierra la configuración de mostrarAviso y termina la instrucción.
     );
     // Cierra el bloque de instrucciones.
   }
+
+  Future<void> _confirmarCancelacion(Solicitud solicitud) async {
+    // Pide confirmación antes de retirar la solicitud.
+    final confirmar = await showDialog<bool>(
+      // Espera la respuesta afirmativa o negativa.
+      context: contexto, // Usa el contexto actual de la pantalla.
+      builder: (contextoDialogo) => AlertDialog(
+        // Presenta el diálogo de confirmación.
+        title: const Text(
+          '¿Cancelar solicitud?',
+        ), // Explica qué acción se va a confirmar.
+        content: const Text(
+          // Describe el resultado de cancelar.
+          'La solicitud quedará marcada como cancelada en tu historial.', // Aclara que seguirá en el historial.
+        ), // Termina la descripción del diálogo.
+        actions: [
+          // Agrega las opciones de respuesta.
+          TextButton(
+            // Crea la opción de no cancelar.
+            onPressed: () => Navigator.of(
+              contextoDialogo,
+            ).pop(false), // Cierra el diálogo sin confirmar.
+            child: const Text(
+              'Seguir esperando',
+            ), // Etiqueta la opción para conservar la solicitud.
+          ), // Termina la opción de conservar.
+          TextButton(
+            // Crea la opción para confirmar la cancelación.
+            onPressed: () => Navigator.of(
+              contextoDialogo,
+            ).pop(true), // Devuelve una confirmación positiva.
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.rechazada,
+            ), // Resalta visualmente la acción.
+            child: const Text(
+              'Cancelar solicitud',
+            ), // Etiqueta la acción confirmada.
+          ), // Termina la opción de cancelación.
+        ], // Termina las acciones del diálogo.
+      ), // Termina el diálogo.
+    ); // Espera a que el usuario cierre el diálogo.
+
+    if (confirmar == true && mounted) {
+      // Continúa solo si se confirmó y la pantalla sigue activa.
+      await _cambiarEstado(
+        solicitud,
+        EstadoSolicitud.cancelada,
+      ); // Ejecuta la cancelación autorizada.
+    } // Termina la validación de la confirmación.
+  } // Termina el método de confirmación.
 
   // Responde a la selección de la barra de navegación inferior.
   void _cambiarDestino(DestinoInferior destino) {
@@ -180,6 +252,10 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
     } else if (_filtro == _FiltroPanel.rechazadas) {
       // Actualiza estadoBuscado con EstadoSolicitud.rechazada.
       estadoBuscado = EstadoSolicitud.rechazada;
+    } else if (_filtro == _FiltroPanel.canceladas) {
+      // Interpreta la selección del filtro Canceladas.
+      estadoBuscado =
+          EstadoSolicitud.cancelada; // Muestra solo solicitudes canceladas.
       // Cierra el bloque de if.
     }
     // Prepara la lista de solicitudes que cumplen la condición sin permitir reasignarlo.
@@ -404,6 +480,10 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
             _filtroPill('Aceptadas', _FiltroPanel.aceptadas),
             // Ejecuta _filtroPill. Construye un botón para elegir el filtro de solicitudes.
             _filtroPill('Rechazadas', _FiltroPanel.rechazadas),
+            _filtroPill(
+              'Canceladas',
+              _FiltroPanel.canceladas,
+            ), // Añade el filtro de solicitudes canceladas.
             // Cierra la lista de elementos.
           ],
           // Cierra la configuración de Wrap.
@@ -523,6 +603,9 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
       mostrarAcciones: esTutor && pendiente,
       // Establece si aparece la opción de rechazar al valor indicado.
       mostrarRechazar: esTutor && aceptada,
+      mostrarCancelar:
+          !esTutor &&
+          pendiente, // Solo permite al alumno cancelar una solicitud pendiente.
       // Establece si la solicitud se está actualizando al valor indicado.
       enProceso: _idEnProceso == solicitud.id,
       // Establece la acción que se está ejecutando al valor indicado.
@@ -539,6 +622,9 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
         _cambiarEstado(solicitud, EstadoSolicitud.rechazada);
         // Cierra el bloque de instrucciones.
       },
+      alCancelar: () => _confirmarCancelacion(
+        solicitud,
+      ), // Solicita confirmación antes de cancelar.
       // Cierra la configuración de SolicitudCard y termina la instrucción.
     );
     // Cierra el bloque de _tarjeta.

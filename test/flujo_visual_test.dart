@@ -156,4 +156,64 @@ void main() {
 
     expect(find.text('Bienvenido de nuevo'), findsOneWidget);
   });
+
+  testWidgets('el alumno puede cancelar una solicitud pendiente', (
+    // Comprueba el recorrido visual para cancelar.
+    probador, // Recibe el probador de widgets de Flutter.
+  ) async {
+    // Inicia la prueba asíncrona de la pantalla.
+    _tamanoTelefono(
+      probador,
+    ); // Configura el tamaño de teléfono usado por las pruebas.
+
+    await _entrar(probador, rol: 'Alumno'); // Inicia sesión como alumno.
+    await probador.tap(
+      find.text('Solicitudes'),
+    ); // Abre el panel de solicitudes.
+    await probador
+        .pumpAndSettle(); // Espera a que termine el cambio de pantalla.
+
+    expect(
+      find.text('Cancelar solicitud'),
+      findsOneWidget,
+    ); // Comprueba que aparece la acción de cancelar.
+    await probador.tap(
+      find.text('Cancelar solicitud'),
+    ); // Abre el diálogo de confirmación.
+    await probador.pumpAndSettle(); // Espera a que aparezca el diálogo.
+
+    expect(
+      find.text('¿Cancelar solicitud?'),
+      findsOneWidget,
+    ); // Verifica el título de confirmación.
+    await probador.tap(
+      // Confirma la acción desde el diálogo.
+      find.descendant(
+        // Limita la búsqueda a los controles del diálogo.
+        of: find.byType(AlertDialog), // Identifica el cuadro de confirmación.
+        matching: find.text(
+          'Cancelar solicitud',
+        ), // Selecciona su botón de cancelar.
+      ), // Termina la búsqueda del botón.
+    ); // Activa la opción para cancelar.
+    await probador.pumpAndSettle(); // Espera a que termine la actualización.
+
+    expect(
+      find.text('Solicitud cancelada.'),
+      findsOneWidget,
+    ); // Verifica el mensaje de éxito.
+    expect(
+      find.text('Cancelada'),
+      findsOneWidget,
+    ); // Verifica el nuevo estado en la tarjeta.
+
+    await probador.tap(
+      find.text('Canceladas'),
+    ); // Abre el filtro de solicitudes canceladas.
+    await probador.pumpAndSettle(); // Espera a que se aplique el filtro.
+    expect(
+      find.text('Matemáticas'),
+      findsOneWidget,
+    ); // Confirma que la solicitud sigue en el historial.
+  }); // Termina la prueba de cancelación.
 }
