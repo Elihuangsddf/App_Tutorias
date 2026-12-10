@@ -20,7 +20,7 @@ deben publicarse con `firebase deploy` (apartado 6 del documento principal).
 
 | Entrada | Comportamiento |
 |---|---|
-| `lib/main.dart` (también `main_firebase.dart`) | Si `DefaultFirebaseOptions.currentPlatform` existe (web y Android): Firebase Auth + Firestore. Si devuelve `null`: modo demostración con repositorios mock. |
+| `lib/main.dart` | Si `DefaultFirebaseOptions.currentPlatform` existe (web y Android): Firebase Auth + Firestore. Si devuelve `null`: modo demostración con repositorios mock. |
 | `lib/main_demo.dart` | Siempre mock. Solo desarrollo; no persiste datos. |
 
 ## C. Pruebas (`test/`)

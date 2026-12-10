@@ -166,7 +166,6 @@ La cuenta solo se considera vigente si `activo` no es `false`. Detalle completo 
 ```text
 lib/
 ├── main.dart                 # Arranque: Firebase si hay opciones; si no, modo demostración
-├── main_firebase.dart        # Alias de main.dart
 ├── main_demo.dart            # Fuerza repositorios mock (solo desarrollo)
 ├── firebase_options.dart     # NO versionado (.gitignore)
 ├── core/                     # routes (rutas y permisos), theme, utils, widgets reutilizables
@@ -285,36 +284,41 @@ Firebase real. Estado del repositorio al medir: commit `c142d10` más cambios lo
 
 ### 7.2 Capturas necesarias
 
-Guárdalas en `docs/capturas/` con estos nombres (las seis capturas existentes `01-…` a `06-…` son de la versión mock anterior; conviene reemplazarlas).
+Las siguientes evidencias están pendientes. Guárdalas en `docs/capturas/` cuando se capturen en la versión actual.
 
 **Todos**
-![Pantalla de bienvenida](docs/capturas/01_bienvenida.png)
-![Inicio de sesión](docs/capturas/02_inicio_sesion.png)
-![Registro de tutor con materias y horarios](docs/capturas/03_registro_tutor.png)
+
+- Pantalla de bienvenida (`01_bienvenida.png`)
+- Inicio de sesión (`02_inicio_sesion.png`)
+- Registro de tutor con materias y horarios (`03_registro_tutor.png`)
 
 **Alumno**
-![Catálogo de tutores](docs/capturas/04_alumno_catalogo.png)
-![Catálogo con búsqueda y filtros](docs/capturas/05_alumno_filtros.png)
-![Detalle del tutor](docs/capturas/06_alumno_detalle_tutor.png)
-![Formulario de solicitud con validaciones](docs/capturas/07_alumno_solicitud_validacion.png)
-![Mis solicitudes (pendiente)](docs/capturas/08_alumno_mis_solicitudes.png)
-![Confirmación para cancelar](docs/capturas/09_alumno_cancelar_confirmacion.png)
-![Solicitud cancelada](docs/capturas/10_alumno_solicitud_cancelada.png)
+
+- Catálogo de tutores (`04_alumno_catalogo.png`)
+- Catálogo con búsqueda y filtros (`05_alumno_filtros.png`)
+- Detalle del tutor (`06_alumno_detalle_tutor.png`)
+- Formulario de solicitud con validaciones (`07_alumno_solicitud_validacion.png`)
+- Mis solicitudes (pendiente) (`08_alumno_mis_solicitudes.png`)
+- Confirmación para cancelar (`09_alumno_cancelar_confirmacion.png`)
+- Solicitud cancelada (`10_alumno_solicitud_cancelada.png`)
 
 **Tutor**
-![Solicitudes recibidas con Aceptar y Rechazar](docs/capturas/11_tutor_solicitudes.png)
-![Solicitud aceptada](docs/capturas/12_tutor_solicitud_aceptada.png)
-![Mi perfil](docs/capturas/13_tutor_mi_perfil.png)
-![Selector de foto](docs/capturas/14_tutor_cambiar_foto.png)
-![Foto del tutor visible en el catálogo](docs/capturas/15_catalogo_con_foto.png)
+
+- Solicitudes recibidas con Aceptar y Rechazar (`11_tutor_solicitudes.png`)
+- Solicitud aceptada (`12_tutor_solicitud_aceptada.png`)
+- Mi perfil (`13_tutor_mi_perfil.png`)
+- Selector de foto (`14_tutor_cambiar_foto.png`)
+- Foto del tutor visible en el catálogo (`15_catalogo_con_foto.png`)
 
 **Administrador**
-![Panel de administración](docs/capturas/16_admin_panel.png)
-![Formulario de alta o edición de cuenta](docs/capturas/17_admin_formulario_cuenta.png)
-![Catálogo de materias](docs/capturas/18_admin_materias.png)
+
+- Panel de administración (`16_admin_panel.png`)
+- Formulario de alta o edición de cuenta (`17_admin_formulario_cuenta.png`)
+- Catálogo de materias (`18_admin_materias.png`)
 
 **Firebase y APK**
-![Colecciones en Firestore](docs/capturas/19_firestore_colecciones.png)
-![Documento admins/{uid}](docs/capturas/20_firestore_admins.png)
-![Usuarios en Authentication](docs/capturas/21_firebase_auth_usuarios.png)
-![APK instalado en el dispositivo](docs/capturas/22_apk_instalado.png)
+
+- Colecciones en Firestore (`19_firestore_colecciones.png`)
+- Documento admins/{uid} (`20_firestore_admins.png`)
+- Usuarios en Authentication (`21_firebase_auth_usuarios.png`)
+- APK instalado en el dispositivo (`22_apk_instalado.png`)

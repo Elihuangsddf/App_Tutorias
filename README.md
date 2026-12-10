@@ -34,7 +34,7 @@ APK de prueba: `flutter build apk --debug` → `build/app/outputs/flutter-apk/ap
 | [docs/DOCUMENTACION_FINAL.md](docs/DOCUMENTACION_FINAL.md) | Documento principal para la rúbrica (7 apartados) |
 | [docs/ANEXO_TECNICO.md](docs/ANEXO_TECNICO.md) | Reglas de Firestore, transiciones, pruebas y registro de pendientes |
 | [AI_LOG.md](AI_LOG.md) | Bitácora de uso de inteligencia artificial |
-| [docs/capturas/](docs/capturas/) | Capturas de pantalla |
+| [Capturas necesarias](docs/DOCUMENTACION_FINAL.md#72-capturas-necesarias) | Lista de evidencias pendientes |
 | [docs/Diseño/](docs/Diseño/) | Bocetos originales |
 
 Documento de definición y validación del equipo:
