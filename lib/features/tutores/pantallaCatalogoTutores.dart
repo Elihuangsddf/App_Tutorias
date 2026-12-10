@@ -257,6 +257,16 @@ class _CatalogoTutoresScreenState extends State<CatalogoTutoresScreen> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       // Establece la lista de componentes visuales hijos al valor indicado.
       children: [
+        const Text(
+          'Encuentra apoyo para tus materias',
+          style: AppTextStyles.tituloSeccion,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Conecta con estudiantes que pueden ayudarte a avanzar.',
+          style: AppTextStyles.cuerpo.copyWith(fontSize: 14),
+        ),
+        const SizedBox(height: 20),
         // Crea un campo editable.
         TextField(
           // Establece el controlador que guarda el texto del campo al valor indicado.
@@ -299,6 +309,21 @@ class _CatalogoTutoresScreenState extends State<CatalogoTutoresScreen> {
         ),
         // Crea un espacio o caja de tamaño fijo con valores constantes.
         const SizedBox(height: 16),
+        Row(
+          children: [
+            const Icon(
+              Icons.tune_rounded,
+              size: 18,
+              color: AppColors.textoSecundario,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Filtra los resultados',
+              style: AppTextStyles.etiquetaCampo.copyWith(fontSize: 14),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         // Crea una lista visual que pasa a otra fila si no cabe.
         Wrap(
           // Establece la separación entre elementos al valor indicado.
@@ -359,13 +384,26 @@ class _CatalogoTutoresScreenState extends State<CatalogoTutoresScreen> {
         if (resultados.isNotEmpty) ...[
           // Crea un espacio o caja de tamaño fijo con valores constantes.
           const SizedBox(height: 20),
-          // Crea un texto visible.
-          Text(
-            // Ejecuta contadorTutores sobre Formato.
-            Formato.contadorTutores(resultados.length),
-            // Establece el estilo visual al valor indicado.
-            style: AppTextStyles.etiqueta.copyWith(fontSize: 13.5),
-            // Cierra la configuración de Text.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.resumenTinte,
+              borderRadius: BorderRadius.circular(AppRadii.campo),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.people_alt_outlined,
+                  size: 19,
+                  color: AppColors.morado,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  Formato.contadorTutores(resultados.length),
+                  style: AppTextStyles.cuerpoFuerte.copyWith(fontSize: 14),
+                ),
+              ],
+            ),
           ),
           // Crea un espacio o caja de tamaño fijo con valores constantes.
           const SizedBox(height: 14),
