@@ -48,6 +48,14 @@ class FirestoreSolicitudesRepository implements SolicitudesRepository {
   }
 
   @override
+  Future<List<Solicitud>> listarHistorial() async {
+    // Las reglas vigentes permiten esta consulta general al administrador.
+    final datos = await _coleccion.get(const GetOptions(source: Source.server));
+    // Reutiliza el orden cronológico y la normalización de los documentos.
+    return _ordenar(datos);
+  }
+
+  @override
   Future<void> cambiarEstado(String idSolicitud, EstadoSolicitud estado) async {
     await _coleccion.doc(idSolicitud).update({'estado': estado.valor});
   }

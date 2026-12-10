@@ -71,6 +71,8 @@ class SolicitudesProvider extends ChangeNotifier {
     if (_usuario?.id == sesion.usuario?.id &&
         // Completa la operación utilizando _usuario?.rol == sesion.usuario?.rol) {.
         _usuario?.rol == sesion.usuario?.rol) {
+      // Usa el nombre recién guardado al crear solicitudes sin recargar el historial.
+      _usuario = sesion.usuario;
       // Termina la función sin ejecutar las instrucciones siguientes.
       return;
       // Cierra el bloque de instrucciones o la definición.
@@ -98,6 +100,23 @@ class SolicitudesProvider extends ChangeNotifier {
       // Cierra el bloque de instrucciones o la definición.
     }
     // Cierra el bloque de instrucciones o la definición.
+  }
+
+  /// Consulta el historial institucional sin modificar la bandeja personal.
+  Future<List<Solicitud>> cargarHistorialAdministrativo(
+    SesionProvider sesion,
+  ) async {
+    final administrador = sesion.usuario;
+    // Valida el rol antes de iniciar una lectura de toda la colección.
+    if (administrador?.rol != Rol.administrador) {
+      throw StateError('Se requiere una sesión administrativa.');
+    }
+    final historial = await _repositorio.listarHistorial();
+    // Protege el resultado si la cuenta cambia mientras se consulta Firestore.
+    if (!identical(administrador, sesion.usuario)) {
+      throw StateError('La sesión administrativa cambió durante la consulta.');
+    }
+    return historial;
   }
 
   // Carga únicamente las solicitudes del alumno o tutor de la sesión.

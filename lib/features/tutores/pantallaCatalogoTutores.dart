@@ -15,8 +15,8 @@ import 'package:app_tutorias/core/widgets/barraNavegacion.dart';
 import 'package:app_tutorias/core/widgets/avisoSinResultados.dart';
 // Importa botonesFiltro.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/botonesFiltro.dart';
-// Importa avatarIniciales.dart para utilizar sus clases y funciones.
-import 'package:app_tutorias/core/widgets/avatarIniciales.dart';
+// Usa el avatar compartido, con iniciales como respaldo.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
 // Importa botonCerrarSesion.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/botonCerrarSesion.dart';
 // Importa indicadoresCarga.dart para utilizar sus clases y funciones.
@@ -162,8 +162,17 @@ class _CatalogoTutoresScreenState extends State<CatalogoTutoresScreen> {
         automaticallyImplyLeading: false,
         // Establece los botones de la barra superior al valor indicado.
         actions: [
-          // Crea un contenido centrado.
-          Center(child: InitialsAvatar(nombre: nombreUsuario, tamano: 42)),
+          // Convierte el avatar del alumno en acceso directo a su perfil.
+          IconButton(
+            tooltip: 'Mi perfil',
+            onPressed: () =>
+                Navigator.of(contexto).pushNamed(AppRoutes.miPerfilAlumno),
+            icon: AvatarTutor(
+              nombre: nombreUsuario,
+              foto: sesion.usuario?.foto ?? '',
+              tamano: 42,
+            ),
+          ),
           // Crea un espacio o caja de tamaño fijo con valores constantes.
           const SizedBox(width: 2),
           // Crea un botón para cerrar la sesión con valores constantes.

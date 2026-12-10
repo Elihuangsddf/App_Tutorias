@@ -58,6 +58,18 @@ service cloud.firestore {
         && (request.resource.data.rol == 'alumno'
           || (request.resource.data.rol == 'tutor'
             && existsAfter(/databases/$(database)/documents/tutores/$(uid))));
+      // El alumno titular solo puede modificar su nombre y su fotografía.
+      allow update: if esTitular(uid)
+        && resource.data.rol == 'alumno'
+        && resource.data.get('activo', true) != false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'foto'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 100
+        && request.resource.data.foto is string
+        // El selector guarda imágenes reducidas para respetar el tamaño del documento.
+        && request.resource.data.foto.size() <= 700000;
+
       allow update: if gestionaCuenta(uid)
         && resource.data.rol in ['alumno', 'tutor']
         && resource.data.get('activo', true) != false

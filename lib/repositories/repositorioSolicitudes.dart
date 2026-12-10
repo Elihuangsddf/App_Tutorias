@@ -20,6 +20,9 @@ abstract class SolicitudesRepository {
 
   /// Cambia el estado de la solicitud [idSolicitud].
   // Declara en el contrato la operación que busca la solicitud y reemplaza su estado.
+  // Consulta el historial general para el panel de administración.
+  Future<List<Solicitud>> listarHistorial();
+
   Future<void> cambiarEstado(String idSolicitud, EstadoSolicitud estado);
   // Cierra la clase SolicitudesRepository.
 }
@@ -102,6 +105,9 @@ class MockSolicitudesRepository implements SolicitudesRepository {
   // Indica que se implementa un método definido por la clase de Flutter o el contrato.
   @override
   // Busca la solicitud y reemplaza su estado. async permite esperar operaciones sin bloquear la interfaz.
+  Future<List<Solicitud>> listarHistorial() async => _filtrar();
+
+  @override
   Future<void> cambiarEstado(String idSolicitud, EstadoSolicitud estado) async {
     // Espera el intervalo indicado para simular una operación de carga.
     await Future<void>.delayed(const Duration(milliseconds: 250));

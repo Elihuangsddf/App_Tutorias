@@ -22,6 +22,9 @@ import 'package:app_tutorias/features/tutores/pantallaDetalleTutor.dart';
 import 'package:app_tutorias/features/tutores/pantallaMiPerfilTutor.dart';
 // Importa pantallaAdministrador.dart para utilizar sus componentes y clases.
 import 'package:app_tutorias/features/admin/pantallaAdministrador.dart';
+// Registra el perfil del alumno y la pantalla privada de administración.
+import 'package:app_tutorias/features/alumnos/pantallaMiPerfilAlumno.dart';
+import 'package:app_tutorias/features/admin/pantallaHistorialSesiones.dart';
 
 // Define AppRoutes y los datos o acciones que contiene.
 class AppRoutes {
@@ -44,6 +47,9 @@ class AppRoutes {
   static const String administrador = '/administrador';
   // Prepara el perfil editable del tutor autenticado.
   static const String miPerfil = '/mi-perfil';
+  // Expone rutas distintas para los campos del alumno y el historial del administrador.
+  static const String miPerfilAlumno = '/mi-perfil-alumno';
+  static const String historialSesiones = '/historial-sesiones';
 
   // Obtiene la ruta inicial del alumno, tutor o administrador.
   static String inicioPorRol(Rol rol) {
@@ -109,6 +115,16 @@ class AppRoutes {
         // Termina este caso o recorrido y continúa después de él.
         break;
       // Atiende la ruta del perfil editable del tutor.
+      case miPerfilAlumno:
+        // El alumno edita sus datos personales desde esta ruta.
+        pantalla = const PantallaMiPerfilAlumno();
+        rolesPermitidos = [Rol.alumno];
+        break;
+      case historialSesiones:
+        // Limita el historial general al mismo rol que controla Firestore.
+        pantalla = const PantallaHistorialSesiones();
+        rolesPermitidos = [Rol.administrador];
+        break;
       case miPerfil:
         // Actualiza el contenido protegido por los permisos de la ruta con el valor indicado.
         pantalla = const PantallaMiPerfilTutor();

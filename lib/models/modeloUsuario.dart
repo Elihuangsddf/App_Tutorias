@@ -10,6 +10,8 @@ class Usuario {
     required this.correo,
     // Recibe el rol guardado en la cuenta al crear el objeto.
     required this.rol,
+    // Las cuentas anteriores pueden iniciar sesión con un avatar de iniciales.
+    this.foto = '',
     // Cierra el bloque de instrucciones o la definición.
   });
 
@@ -22,7 +24,10 @@ class Usuario {
   // Guarda el rol guardado en la cuenta.
   final Rol rol;
 
-  // Completa la operación utilizando Map<String, dynamic> toMap() {.
+  // Conserva la fotografía elegida por el alumno.
+  final String foto;
+
+  // Serializa los campos del alta. La foto se escribe al editar el perfil.
   Map<String, dynamic> toMap() {
     // Devuelve {'id': id, 'nombre': nombre, 'correo': correo, 'rol': rol.valor} como resultado de la función.
     return {'id': id, 'nombre': nombre, 'correo': correo, 'rol': rol.valor};
@@ -41,6 +46,8 @@ class Usuario {
       correo: mapa['correo'] as String? ?? '',
       // Configura el rol guardado en la cuenta.
       rol: Rol.desdeValor(mapa['rol'] as String?),
+      // Los documentos creados antes del perfil del alumno carecen de foto.
+      foto: mapa['foto'] as String? ?? '',
       // Cierra los argumentos de la operación actual.
     );
     // Cierra el bloque de instrucciones o la definición.

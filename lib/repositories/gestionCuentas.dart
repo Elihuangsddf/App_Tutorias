@@ -28,3 +28,9 @@ abstract interface class GestionCuentasRemotas {
   Future<void> retirarAcceso(String id);
   Future<void> enviarRestablecimiento(String correo);
 }
+
+/// Guarda los datos editables del alumno que inició sesión.
+abstract interface class GestionPerfilAlumno {
+  // Devuelve la cuenta actualizada para refrescar el nombre y el avatar.
+  Future<Usuario> actualizarPerfilAlumno(String id, String nombre, String foto);
+}

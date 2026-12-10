@@ -120,6 +120,42 @@ class SesionProvider extends ChangeNotifier {
     await _gestionAdministrativa().borrarCuenta(id);
   }
 
+  /// Valida y guarda únicamente el perfil del alumno autenticado.
+  Future<void> actualizarPerfilAlumno(
+    String id,
+    String nombre,
+    String foto,
+  ) async {
+    final usuario = _usuario;
+    // Evita guardar un formulario abierto con otra cuenta.
+    if (usuario?.id != id || usuario?.rol != Rol.alumno) {
+      throw const ErrorAutenticacion(
+        'Solo puedes editar tu propio perfil de alumno.',
+      );
+    }
+    final nombreLimpio = nombre.trim();
+    // Usa el mismo límite de caracteres que aplica Firestore.
+    if (nombreLimpio.isEmpty || nombreLimpio.length > 100) {
+      throw const ErrorAutenticacion(
+        'Escribe un nombre de 1 a 100 caracteres.',
+      );
+    }
+    final repositorio = _repositorio;
+    // Comprueba que el modo de ejecución admite edición de alumnos.
+    if (repositorio is! GestionPerfilAlumno) {
+      throw const ErrorAutenticacion(
+        'La edición del perfil no está disponible.',
+      );
+    }
+    final actualizado = await (repositorio as GestionPerfilAlumno)
+        .actualizarPerfilAlumno(id, nombreLimpio, foto);
+    // Descarta una respuesta tardía si el usuario cerró o cambió de sesión.
+    if (identical(_usuario, usuario)) {
+      _usuario = actualizado;
+      notifyListeners();
+    }
+  }
+
   /// Guarda los datos públicos del tutor que tiene la sesión abierta.
   ///
   /// Con los datos en memoria actualiza `MockAuthRepository`; en modo Firebase

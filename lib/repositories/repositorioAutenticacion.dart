@@ -56,7 +56,33 @@ class ErrorAutenticacion implements Exception {
 // Demostración en memoria: las cuentas nuevas duran hasta cerrar la aplicación.
 // Estas credenciales de prueba no sustituyen el almacenamiento seguro en un servidor.
 // Comparte las operaciones de administración local y los perfiles completos.
-class MockAuthRepository implements AuthRepository, GestionCuentas {
+class MockAuthRepository
+    implements AuthRepository, GestionCuentas, GestionPerfilAlumno {
+  @override
+  Future<Usuario> actualizarPerfilAlumno(
+    String id,
+    String nombre,
+    String foto,
+  ) async {
+    // Busca la cuenta original para conservar el correo y la contraseña.
+    final indice = _cuentas.indexWhere((cuenta) => cuenta.usuario.id == id);
+    // Rechaza identificadores que no correspondan a un alumno.
+    if (indice == -1 || _cuentas[indice].usuario.rol != Rol.alumno) {
+      throw const ErrorAutenticacion('No encontramos tu cuenta de alumno.');
+    }
+    final cuenta = _cuentas[indice];
+    // Aplica los cambios de perfil a la cuenta de demostración.
+    final actualizado = Usuario(
+      id: id,
+      nombre: nombre,
+      correo: cuenta.usuario.correo,
+      rol: Rol.alumno,
+      foto: foto,
+    );
+    _cuentas[indice] = _CuentaLocal(actualizado, cuenta.contrasena);
+    return actualizado;
+  }
+
   // Crea el objeto o la llamada MockAuthRepository.
   MockAuthRepository() {
     // Agrega cuentas para poder administrar todos los perfiles de demostración.
@@ -147,6 +173,8 @@ class MockAuthRepository implements AuthRepository, GestionCuentas {
         nombre: usuario.nombre.trim(),
         correo: correo,
         rol: usuario.rol,
+        // Una edición administrativa conserva la fotografía existente.
+        foto: indice >= 0 ? _cuentas[indice].usuario.foto : '',
       ),
       contrasena.isEmpty && indice >= 0
           ? _cuentas[indice].contrasena

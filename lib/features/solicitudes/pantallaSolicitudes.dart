@@ -13,6 +13,8 @@ import 'package:app_tutorias/core/utils/mostrarAvisos.dart';
 import 'package:app_tutorias/core/utils/formatoTextos.dart';
 // Importa barraNavegacion.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/barraNavegacion.dart';
+// Reutiliza el avatar con foto o iniciales del catálogo.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
 // Importa avisoSinResultados.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/widgets/avisoSinResultados.dart';
 // Importa botonesFiltro.dart para utilizar sus clases y funciones.
@@ -25,6 +27,8 @@ import 'package:app_tutorias/core/widgets/indicadoresCarga.dart';
 import 'package:app_tutorias/core/widgets/tarjetaSolicitud.dart';
 // Importa modeloSolicitud.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/models/modeloSolicitud.dart';
+// Lee la foto que el tutor ya guarda en su perfil.
+import 'package:app_tutorias/models/modeloTutor.dart';
 // Importa modeloUsuario.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/models/modeloUsuario.dart';
 // Importa controladorSesion.dart para utilizar sus clases y funciones.
@@ -285,6 +289,8 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
     final estadoDatos = contexto.watch<SolicitudesProvider>();
     // Prepara es tutor sin permitir reasignarlo.
     final esTutor = sesion.rol == Rol.tutor;
+    // Identifica la cuenta que debe mostrar el acceso a Mi perfil.
+    final usuario = sesion.usuario;
 
     // Devuelve la estructura de la pantalla con la configuración siguiente.
     return Scaffold(
@@ -302,12 +308,14 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
             onPressed: estadoDatos.cargando ? null : estadoDatos.cargar,
             icon: const Icon(Icons.refresh_rounded),
           ),
-          if (esTutor)
+          // El tutor entra a su perfil desde su foto o sus iniciales.
+          if (esTutor && usuario != null)
+            _BotonPerfilTutor(key: ValueKey(usuario.id), usuario: usuario)
+          else
             IconButton(
               tooltip: 'Mi perfil',
-              onPressed: () {
-                Navigator.of(contexto).pushNamed(AppRoutes.miPerfil);
-              },
+              onPressed: () =>
+                  Navigator.of(contexto).pushNamed(AppRoutes.miPerfilAlumno),
               icon: const Icon(Icons.person_outline_rounded),
             ),
           const SalirButton(),
@@ -741,4 +749,60 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
   }
 
   // Cierra la clase _PanelSolicitudesScreenState.
+}
+
+/// Usa la foto de Mi perfil como acceso directo para el tutor autenticado.
+class _BotonPerfilTutor extends StatefulWidget {
+  // La clave cambia si se inicia sesión con otro tutor.
+  const _BotonPerfilTutor({required super.key, required this.usuario});
+
+  final Usuario usuario;
+
+  @override
+  State<_BotonPerfilTutor> createState() => _EstadoBotonPerfilTutor();
+}
+
+class _EstadoBotonPerfilTutor extends State<_BotonPerfilTutor> {
+  // Guarda la consulta para evitar leer Firestore con cada cambio del panel.
+  late Future<Tutor?> _perfil;
+
+  @override
+  void initState() {
+    super.initState();
+    _perfil = _consultarPerfil();
+  }
+
+  Future<Tutor?> _consultarPerfil() {
+    // Usa el mismo repositorio que carga la foto en Mi perfil.
+    return context.read<SesionProvider>().cargarPerfilTutor(widget.usuario.id);
+  }
+
+  Future<void> _abrirPerfil() async {
+    await Navigator.of(context).pushNamed(AppRoutes.miPerfil);
+    // Actualiza el avatar al volver, incluso cuando el tutor retiró su foto.
+    if (!mounted) return;
+    final perfil = _consultarPerfil();
+    setState(() {
+      _perfil = perfil;
+    });
+  }
+
+  @override
+  Widget build(BuildContext contexto) {
+    return FutureBuilder<Tutor?>(
+      future: _perfil,
+      builder: (contexto, resultado) {
+        // Mantiene el acceso disponible durante la carga y ante errores de red.
+        return IconButton(
+          tooltip: 'Mi perfil',
+          onPressed: _abrirPerfil,
+          icon: AvatarTutor(
+            nombre: widget.usuario.nombre,
+            foto: resultado.data?.foto ?? '',
+            tamano: 42,
+          ),
+        );
+      },
+    );
+  }
 }

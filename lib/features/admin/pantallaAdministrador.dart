@@ -13,6 +13,8 @@ import 'package:app_tutorias/providers/controladorSesion.dart';
 import 'package:app_tutorias/core/theme/temaAplicacion.dart';
 // Representa las cuentas públicas y sus roles sin incluir contraseñas.
 import 'package:app_tutorias/models/modeloUsuario.dart';
+// Abre el historial desde su ruta protegida.
+import '../../core/routes/rutasAplicacion.dart';
 import 'pantallaMaterias.dart';
 
 // Consulta las cuentas reales conservando los permisos y la navegación actuales.
@@ -265,7 +267,15 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
               MaterialPageRoute<void>(builder: (_) => const PantallaMaterias()),
             ),
           ),
-          // Separa la información de sesión de las cuentas registradas.
+          // Separa las acciones de materias e historial.
+          const SizedBox(height: 8),
+          // El historial es independiente del directorio de usuarios.
+          OutlinedButton.icon(
+            onPressed: () =>
+                Navigator.of(contexto).pushNamed(AppRoutes.historialSesiones),
+            icon: const Icon(Icons.history),
+            label: const Text('Historial de sesiones'),
+          ),
           const SizedBox(height: 24),
           // Presenta los datos actuales del directorio administrativo.
           // Crea alumnos o tutores desde el panel administrativo.

@@ -10,7 +10,11 @@ import 'catalogoMaterias.dart';
 import 'gestionCuentas.dart';
 
 class FirebaseAuthRepository
-    implements SesionPersistente, RegistroConPerfil, GestionCuentasRemotas {
+    implements
+        SesionPersistente,
+        RegistroConPerfil,
+        GestionCuentasRemotas,
+        GestionPerfilAlumno {
   FirebaseAuthRepository(this._auth, this._db);
 
   final FirebaseAuth _auth;
@@ -18,6 +22,54 @@ class FirebaseAuthRepository
 
   CollectionReference<Map<String, dynamic>> get _usuarios =>
       _db.collection('usuarios');
+
+  @override
+  Future<Usuario> actualizarPerfilAlumno(
+    String id,
+    String nombre,
+    String foto,
+  ) async {
+    // Verifica que Firebase Auth siga usando la cuenta que abrió el formulario.
+    final cuenta = _auth.currentUser;
+    if (cuenta == null || cuenta.uid != id) {
+      throw const ErrorAutenticacion(
+        'Tu sesión cambió. Vuelve a iniciar sesión.',
+      );
+    }
+    final referencia = _usuarios.doc(id);
+    try {
+      // Lee y actualiza el perfil en conjunto frente a cambios administrativos.
+      return await _db.runTransaction((transaccion) async {
+        final documento = await transaccion.get(referencia);
+        final datos = documento.data();
+        if (datos == null ||
+            datos['activo'] == false ||
+            datos['rol'] != 'alumno') {
+          throw const ErrorAutenticacion(
+            'Tu cuenta de alumno no está disponible.',
+          );
+        }
+        // Actualiza exactamente los dos campos editables del perfil.
+        final cambios = {'nombre': nombre, 'foto': foto};
+        transaccion.update(referencia, cambios);
+        // Usa el correo de la sesión para mostrar la cuenta actualizada.
+        return Usuario.fromMap({
+          ...datos,
+          ...cambios,
+          'id': id,
+          'correo': cuenta.email ?? '',
+        });
+      });
+    } on FirebaseException catch (error) {
+      // Explica cómo proceder si todavía están publicadas las reglas anteriores.
+      if (error.code == 'permission-denied') {
+        throw const ErrorAutenticacion(
+          'Firestore rechazó la edición del perfil. Pide al administrador que revise las reglas.',
+        );
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<Tutor?> cargarPerfilTutor(String id) => FirebaseTutoresRepository(

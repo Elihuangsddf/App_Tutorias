@@ -1,4 +1,6 @@
-﻿import 'package:app_tutorias/main.dart';
+﻿import 'package:app_tutorias/core/widgets/avatarTutor.dart';
+import 'package:app_tutorias/main.dart';
+import 'package:app_tutorias/repositories/repositorioFotos.dart';
 import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
 import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
 import 'package:app_tutorias/repositories/repositorioTutores.dart';
@@ -118,6 +120,42 @@ void main() {
 
     expect(find.text('Elige una materia del catálogo.'), findsOneWidget);
     expect(find.text('Perfil actualizado.'), findsNothing);
+  });
+
+  testWidgets('El avatar del panel se actualiza al guardar la foto del tutor', (
+    probador,
+  ) async {
+    _tamanoTelefono(probador);
+    await _entrarComoTutor(probador);
+
+    // Comprueba que una cuenta sin foto muestra el avatar con iniciales.
+    final avatarDelPanel = find.descendant(
+      of: find.byTooltip('Mi perfil'),
+      matching: find.byType(AvatarTutor),
+    );
+    await probador.tap(find.byTooltip('Volver'));
+    await probador.pumpAndSettle();
+    expect(probador.widget<AvatarTutor>(avatarDelPanel).foto, isEmpty);
+
+    // Guarda una foto desde el flujo que utiliza el tutor.
+    await probador.tap(find.byTooltip('Mi perfil'));
+    await probador.pumpAndSettle();
+    await probador.tap(find.text('Cambiar foto'));
+    await probador.pumpAndSettle();
+    await probador.tap(find.byKey(const Key('foto-demo-0')));
+    await probador.pumpAndSettle();
+    await _irAlBotonGuardar(probador);
+    await probador.tap(find.text('Guardar cambios'));
+    await probador.pumpAndSettle();
+    await probador.pump(const Duration(milliseconds: 500));
+
+    // Confirma que el panel lee la foto guardada al volver.
+    await probador.tap(find.byTooltip('Volver'));
+    await probador.pumpAndSettle();
+    expect(
+      probador.widget<AvatarTutor>(avatarDelPanel).foto,
+      RepositorioFotosDispositivo.fotosDemo.first,
+    );
   });
 
   testWidgets('Cambiar foto abre el selector de demostración', (
