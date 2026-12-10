@@ -52,7 +52,7 @@ class TutorCard extends StatelessWidget {
             // Establece la lista de componentes visuales hijos al valor indicado.
             children: [
               // Crea un avatar con las iniciales del nombre.
-              InitialsAvatar(nombre: tutor.nombre, tamano: 56),
+              InitialsAvatar(nombre: tutor.nombre, tamano: 60),
               // Crea un espacio o caja de tamaño fijo con valores constantes.
               const SizedBox(width: 16),
               // Crea un componente que ocupa el espacio restante.
@@ -76,7 +76,7 @@ class TutorCard extends StatelessWidget {
                       // Cierra la configuración de Text.
                     ),
                     // Crea un espacio o caja de tamaño fijo con valores constantes.
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     // Crea un texto visible.
                     Text(
                       // Une las materias del tutor separándolas con un punto centrado.
