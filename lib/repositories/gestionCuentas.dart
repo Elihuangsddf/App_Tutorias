@@ -17,6 +17,8 @@ abstract class GestionCuentas {
 
 abstract interface class GestionCuentasRemotas {
   Future<Tutor?> cargarPerfilTutor(String id);
+  // Guarda los datos públicos que el tutor puede editar de su propio perfil.
+  Future<void> actualizarPerfilTutor(Tutor perfil);
   Future<void> guardarCuentaRemota(
     Usuario usuario,
     String contrasena,

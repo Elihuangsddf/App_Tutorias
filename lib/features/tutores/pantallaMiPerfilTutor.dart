@@ -48,32 +48,54 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
   String _foto = '';
   String? _errorMaterias;
   String? _errorHorarios;
+  String? _errorCarga;
   bool _guardando = false;
+  bool _cargandoPerfil = true;
 
   @override
   void initState() {
     super.initState();
-    // Recupera el perfil completo que ya usa el catálogo.
-    final sesion = context.read<SesionProvider>();
-    final usuario = sesion.usuario;
-    final perfil = sesion.perfilTutor(usuario?.id ?? '');
-    _perfil =
-        perfil ??
-        Tutor(
-          id: usuario?.id ?? '',
-          nombre: usuario?.nombre ?? '',
-          materias: const [],
-          calificacion: 0,
-          horariosDisponibles: const [],
-          descripcion: '',
-          foto: '',
-        );
-    _foto = _perfil.foto;
-    _materias = TextEditingController(text: _perfil.materias.join(', '));
-    _horarios = TextEditingController(
-      text: _perfil.horariosDisponibles.join(', '),
+    // Parte de los datos de la cuenta mientras llega el perfil completo.
+    final usuario = context.read<SesionProvider>().usuario;
+    _perfil = Tutor(
+      id: usuario?.id ?? '',
+      nombre: usuario?.nombre ?? '',
+      materias: const [],
+      calificacion: 0,
+      horariosDisponibles: const [],
+      descripcion: '',
+      foto: '',
     );
-    _descripcion = TextEditingController(text: _perfil.descripcion);
+    _materias = TextEditingController();
+    _horarios = TextEditingController();
+    _descripcion = TextEditingController();
+    _cargarPerfil();
+  }
+
+  /// Carga el perfil desde el repositorio local o desde Firestore.
+  Future<void> _cargarPerfil() async {
+    try {
+      final perfil = await context.read<SesionProvider>().cargarPerfilTutor(
+        _perfil.id,
+      );
+      if (!mounted) return;
+      final cargado = perfil ?? _perfil;
+      setState(() {
+        _perfil = cargado;
+        _foto = cargado.foto;
+        _materias.text = cargado.materias.join(', ');
+        _horarios.text = cargado.horariosDisponibles.join(', ');
+        _descripcion.text = cargado.descripcion;
+        _cargandoPerfil = false;
+        _errorCarga = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _cargandoPerfil = false;
+        _errorCarga = 'No se pudo cargar tu perfil. Revisa tu conexión.';
+      });
+    }
   }
 
   @override
@@ -86,7 +108,8 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
 
   /// Abre el selector de fotos y actualiza la vista previa.
   Future<void> _cambiarFoto() async {
-    final repositorio = widget.repositorioFotos ?? const RepositorioFotosDemo();
+    final repositorio =
+        widget.repositorioFotos ?? RepositorioFotosDispositivo();
     try {
       final foto = await repositorio.elegirFoto(context);
       // Si se cancela, no se modifica nada.
@@ -94,6 +117,9 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
       setState(() {
         _foto = foto;
       });
+    } on ErrorFoto catch (error) {
+      if (!mounted) return;
+      mostrarAviso(context, error.mensaje, error: true);
     } catch (_) {
       if (!mounted) return;
       mostrarAviso(
@@ -196,86 +222,125 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
             maxWidth: AppSpacing.anchoMaximoContenido,
             // Cierra la configuración de BoxConstraints.
           ),
-          // Establece el formulario desplazable al valor indicado.
-          child: ListView(
-            // Establece el espacio interior alrededor del contenido al valor indicado.
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-            // Establece la lista de componentes visuales hijos al valor indicado.
-            children: [
-              // Muestra la foto o las iniciales del tutor.
-              Center(
-                child: AvatarTutor(
-                  nombre: _perfil.nombre,
-                  foto: _foto,
-                  tamano: 104,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Center(
-                child: Text(
-                  _perfil.nombre,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.tituloPantalla,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Center(child: _calificacion()),
-              const SizedBox(height: 4),
-              Center(
-                child: TextButton.icon(
-                  onPressed: _guardando ? null : _cambiarFoto,
-                  icon: const Icon(Icons.photo_camera_outlined, size: 20),
-                  label: const Text('Cambiar foto'),
-                ),
-              ),
-              const SizedBox(height: 20),
-              AppTextField(
-                etiqueta: 'Materias',
-                controlador: _materias,
-                textoEjemplo: 'Matemáticas, Física',
-                textoAyuda: 'Separa cada materia con una coma.',
-                errorTexto: _errorMaterias,
-                habilitado: !_guardando,
-              ),
-              const SizedBox(height: 18),
-              AppTextField(
-                etiqueta: 'Horarios',
-                controlador: _horarios,
-                textoEjemplo: 'Lunes 08:00 - 10:00, Jueves 16:00 - 18:00',
-                textoAyuda:
-                    'Escribe día, hora de inicio y fin. Separa cada horario '
-                    'con una coma.',
-                errorTexto: _errorHorarios,
-                habilitado: !_guardando,
-              ),
-              const SizedBox(height: 18),
-              AppTextField(
-                etiqueta: 'Descripción',
-                controlador: _descripcion,
-                textoEjemplo: 'Cuéntales a los alumnos cómo puedes ayudarles.',
-                lineasMinimas: 4,
-                lineasMaximas: 6,
-                habilitado: !_guardando,
-              ),
-              const SizedBox(height: 24),
-              PrimaryButton(
-                texto: 'Guardar cambios',
-                icono: Icons.save_outlined,
-                cargando: _guardando,
-                alPresionar: _guardando ? null : _guardar,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Los cambios se guardan en esta sesión. La conexión con '
-                'Firebase llega en la siguiente fase del proyecto.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.etiqueta,
-              ),
-            ],
-          ),
-          // Cierra la configuración de ConstrainedBox.
+          child: _contenido(),
         ),
-        // Cierra la configuración de Center.
+      ),
+    );
+  }
+
+  // Distingue la carga, el error y el formulario editable.
+  Widget _contenido() {
+    if (_cargandoPerfil) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_errorCarga != null) {
+      return _errorPerfil();
+    }
+    return ListView(
+      // Establece el espacio interior alrededor del contenido al valor indicado.
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      // Establece la lista de componentes visuales hijos al valor indicado.
+      children: [
+        // Muestra la foto o las iniciales del tutor.
+        Center(
+          child: AvatarTutor(nombre: _perfil.nombre, foto: _foto, tamano: 104),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Text(
+            _perfil.nombre,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.tituloPantalla,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Center(child: _calificacion()),
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton.icon(
+            onPressed: _guardando ? null : _cambiarFoto,
+            icon: const Icon(Icons.photo_camera_outlined, size: 20),
+            label: const Text('Cambiar foto'),
+          ),
+        ),
+        const SizedBox(height: 20),
+        AppTextField(
+          etiqueta: 'Materias',
+          controlador: _materias,
+          textoEjemplo: 'Matemáticas, Física',
+          textoAyuda: 'Separa cada materia con una coma.',
+          errorTexto: _errorMaterias,
+          habilitado: !_guardando,
+        ),
+        const SizedBox(height: 18),
+        AppTextField(
+          etiqueta: 'Horarios',
+          controlador: _horarios,
+          textoEjemplo: 'Lunes 08:00 - 10:00, Jueves 16:00 - 18:00',
+          textoAyuda:
+              'Escribe día, hora de inicio y fin. Separa cada horario '
+              'con una coma.',
+          errorTexto: _errorHorarios,
+          habilitado: !_guardando,
+        ),
+        const SizedBox(height: 18),
+        AppTextField(
+          etiqueta: 'Descripción',
+          controlador: _descripcion,
+          textoEjemplo: 'Cuéntales a los alumnos cómo puedes ayudarles.',
+          lineasMinimas: 4,
+          lineasMaximas: 6,
+          habilitado: !_guardando,
+        ),
+        const SizedBox(height: 24),
+        PrimaryButton(
+          texto: 'Guardar cambios',
+          icono: Icons.save_outlined,
+          cargando: _guardando,
+          alPresionar: _guardando ? null : _guardar,
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Los cambios se guardan en tu perfil y se reflejan en el catálogo '
+          'y en el detalle del tutor.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.etiqueta,
+        ),
+      ],
+    );
+  }
+
+  // Muestra el error de carga con una opción para reintentar.
+  Widget _errorPerfil() {
+    return Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 48,
+            color: AppColors.morado,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            _errorCarga!,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.cuerpo,
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            texto: 'Reintentar',
+            icono: Icons.refresh_rounded,
+            alPresionar: () {
+              setState(() {
+                _cargandoPerfil = true;
+                _errorCarga = null;
+              });
+              _cargarPerfil();
+            },
+          ),
+        ],
       ),
     );
   }
