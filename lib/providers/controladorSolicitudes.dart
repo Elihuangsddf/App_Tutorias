@@ -235,21 +235,21 @@ class SolicitudesProvider extends ChangeNotifier {
         ),
         // Cierra los argumentos de la operación actual.
       );
-      // Prepara las solicitudes recibidas del repositorio.
-      final solicitudesCargadas = await _repositorio.listarPorAlumno(
-        // Consulta únicamente las solicitudes del alumno que inició esta operación.
-        usuario.id,
-        // Termina la consulta al repositorio de solicitudes.
-      );
-      // Descarta el resultado si la sesión cambió mientras se consultaban los datos.
-      if (_usuario?.id != usuario.id) {
-        // Devuelve false para indicar el resultado de la operación.
-        return false;
-        // Cierra el bloque de instrucciones o la definición.
+      // La solicitud ya quedó guardada. Si solo falla la actualización de la lista,
+      // no se informa como error de envío para evitar que el alumno la duplique.
+      try {
+        final solicitudesCargadas = await _repositorio.listarPorAlumno(
+          usuario.id,
+        );
+        if (_usuario?.id != usuario.id) {
+          return false;
+        }
+        _solicitudes = solicitudesCargadas;
+      } catch (_) {
+        if (_usuario?.id != usuario.id) {
+          return false;
+        }
       }
-      // Actualiza solicitudes con el valor indicado.
-      _solicitudes = solicitudesCargadas;
-      // Devuelve true para indicar el resultado de la operación.
       return true;
       // Captura un fallo inesperado y prepara un mensaje controlado.
     } catch (_) {
@@ -292,6 +292,17 @@ class SolicitudesProvider extends ChangeNotifier {
     // Cierra el bloque de instrucciones o la definición.
   }
 
+  // Permite que el alumno retire una solicitud que todavía está pendiente.
+  Future<void> cancelar(String idSolicitud) {
+    // Expone la acción de cancelación al panel.
+    // Registra la solicitud como cancelada mediante el flujo común de cambios.
+    return _cambiarEstado(
+      idSolicitud,
+      EstadoSolicitud.cancelada,
+    ); // Reutiliza las validaciones comunes.
+    // Cierra el bloque de cancelar.
+  }
+
   // Comprueba que el tutor sea propietario antes de responder una solicitud.
   Future<void> _cambiarEstado(
     // Recibe id solicitud con tipo String.
@@ -302,39 +313,73 @@ class SolicitudesProvider extends ChangeNotifier {
   ) async {
     // Prepara el usuario autenticado.
     final usuario = _usuario;
-    // Comprueba (usuario == null || usuario.rol != Rol.tutor) antes de ejecutar el bloque.
-    if (usuario == null || usuario.rol != Rol.tutor) {
+    // Detecta si el cambio solicitado es una cancelación del alumno.
+    final esCancelacion =
+        estado ==
+        EstadoSolicitud
+            .cancelada; // Distingue una cancelación de una respuesta del tutor.
+    // Exige rol de alumno para cancelar y de tutor para responder.
+    final rolRequerido = esCancelacion
+        ? Rol.alumno
+        : Rol.tutor; // Define qué rol puede realizar el cambio.
+    // Comprueba que el usuario autenticado tenga el rol que puede ejecutar la acción.
+    if (usuario == null || usuario.rol != rolRequerido) {
       // Actualiza el mensaje de error que mostrará la pantalla con el valor indicado.
-      _error = 'Solo un tutor puede responder solicitudes.';
+      _error =
+          esCancelacion // Elige un mensaje que corresponda al rol requerido.
+          ? 'Solo un alumno puede cancelar una solicitud.' // Explica el requisito para cancelar.
+          : 'Solo un tutor puede responder solicitudes.'; // Explica el requisito para responder.
       // Avisa a las pantallas que el estado compartido cambió.
       notifyListeners();
       // Termina la función sin ejecutar las instrucciones siguientes.
       return;
       // Cierra el bloque de instrucciones o la definición.
     }
-    // Prepara si la solicitud pertenece al tutor de la sesión.
-    bool perteneceAlTutor = false;
+    Solicitud?
+    solicitudObjetivo; // Guarda la solicitud propia que se intenta modificar.
     // Recorre los elementos de la lista indicada para comprobar o preparar cada uno.
     for (final solicitud in _solicitudes) {
-      // Comprueba (solicitud.id == idSolicitud && solicitud.idTutor == usuario.id) antes de ejecutar el bloque.
-      if (solicitud.id == idSolicitud && solicitud.idTutor == usuario.id) {
-        // Actualiza si la solicitud pertenece al tutor de la sesión con el valor indicado.
-        perteneceAlTutor = true;
+      // Comprueba la propiedad del alumno al cancelar o del tutor al responder.
+      final idPropietario =
+          esCancelacion // Determina quién es propietario según la acción.
+          ? solicitud
+                .idAlumno // El alumno propietario cancela su solicitud.
+          : solicitud.idTutor; // El tutor propietario responde la solicitud.
+      // Busca una solicitud propia con el identificador solicitado.
+      if (solicitud.id == idSolicitud && idPropietario == usuario.id) {
+        // Verifica identificador y propietario.
+        // Guarda la solicitud encontrada para validar su estado.
+        solicitudObjetivo = solicitud;
         // Termina este caso o recorrido y continúa después de él.
         break;
         // Cierra el bloque de instrucciones o la definición.
       }
       // Cierra el bloque de instrucciones o la definición.
     }
-    // Comprueba (!perteneceAlTutor) antes de ejecutar el bloque.
-    if (!perteneceAlTutor) {
+    if (solicitudObjetivo == null) {
+      // Rechaza cambios sobre solicitudes ajenas o inexistentes.
       // Actualiza el mensaje de error que mostrará la pantalla con el valor indicado.
-      _error = 'No puedes modificar una solicitud de otro tutor.';
+      _error =
+          esCancelacion // Elige el mensaje de propiedad correspondiente.
+          ? 'No puedes cancelar una solicitud de otro alumno.' // Informa que no pertenece al alumno actual.
+          : 'No puedes modificar una solicitud de otro tutor.'; // Informa que no pertenece al tutor actual.
       // Avisa a las pantallas que el estado compartido cambió.
       notifyListeners();
       // Termina la función sin ejecutar las instrucciones siguientes.
       return;
       // Cierra el bloque de instrucciones o la definición.
+    }
+
+    // Impide cancelar solicitudes que ya fueron aceptadas o rechazadas.
+    if (esCancelacion && // Aplica la validación solo al flujo de cancelación.
+        solicitudObjetivo.estado != EstadoSolicitud.pendiente) {
+      // Permite cancelar solo solicitudes pendientes.
+      // Informa que únicamente se puede retirar una solicitud pendiente.
+      _error = 'Solo puedes cancelar solicitudes pendientes.';
+      // Avisa a las pantallas que cambió el mensaje de error.
+      notifyListeners();
+      // Termina sin modificar la solicitud.
+      return;
     }
     // Actualiza el indicador de operación en curso con el valor indicado.
     _cargando = true;
@@ -365,6 +410,9 @@ class SolicitudesProvider extends ChangeNotifier {
       }
       // Actualiza el mensaje de error que mostrará la pantalla con el valor indicado.
       _error = 'No se pudo actualizar la solicitud. Intenta de nuevo.';
+      // El estado pudo cambiar en otro dispositivo (por ejemplo, el tutor respondió
+      // mientras el alumno cancelaba): se actualiza la lista para mostrar el estado real.
+      await _actualizarListaSilenciosa(usuario);
       // Finaliza el estado de carga tanto si la operación funcionó como si falló.
     } finally {
       // Actualiza la carga únicamente si esta operación todavía pertenece a la sesión actual.
@@ -378,6 +426,20 @@ class SolicitudesProvider extends ChangeNotifier {
       // Cierra el bloque de instrucciones o la definición.
     }
     // Cierra el bloque de instrucciones o la definición.
+  }
+
+  // Vuelve a consultar las solicitudes sin tocar el mensaje de error ni el indicador de carga.
+  Future<void> _actualizarListaSilenciosa(Usuario usuario) async {
+    try {
+      final solicitudesCargadas = usuario.rol == Rol.alumno
+          ? await _repositorio.listarPorAlumno(usuario.id)
+          : await _repositorio.listarPorTutor(usuario.id);
+      if (_usuario?.id == usuario.id) {
+        _solicitudes = solicitudesCargadas;
+      }
+    } catch (_) {
+      // Si tampoco se puede consultar, se conserva la lista actual.
+    }
   }
 
   // Cierra el bloque de instrucciones o la definición.

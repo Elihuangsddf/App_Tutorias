@@ -101,6 +101,12 @@ void main() {
     _tamano(probador, 320, 640);
     await _entrar(probador, rol: 'Alumno');
 
+    // La cabecera con los filtros ocupa casi toda la pantalla a 320 px.
+    await probador.dragUntilVisible(
+      find.text('Ana Martínez'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
     expect(find.byType(TutorCard), findsWidgets);
     expect(find.text('Ana Martínez'), findsOneWidget);
 
@@ -113,9 +119,16 @@ void main() {
   testWidgets('el detalle del tutor se adapta a 320 px sin desbordes', (
     probador,
   ) async {
-    _tamano(probador, 320, 640);
+    // Se comprueba el ancho de 320 px; el alto mayor evita que la tarjeta
+    // quede tapada por la barra inferior al tocarla.
+    _tamano(probador, 320, 900);
     await _entrar(probador, rol: 'Alumno');
 
+    await probador.dragUntilVisible(
+      find.text('Ana Martínez'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
     await probador.tap(find.text('Ana Martínez'));
     await probador.pumpAndSettle();
     expect(find.text('Perfil del tutor'), findsOneWidget);
@@ -173,14 +186,22 @@ void main() {
 
     await probador.enterText(find.byType(TextField).first, 'zzzz');
     await probador.pumpAndSettle();
+    await probador.dragUntilVisible(
+      find.text('No encontramos tutores'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
     expect(find.text('No encontramos tutores'), findsOneWidget);
 
     await probador.ensureVisible(find.text('Limpiar filtros'));
     await probador.pumpAndSettle();
     await probador.tap(find.text('Limpiar filtros'));
     await probador.pumpAndSettle();
-    await probador.drag(find.byType(ListView).first, const Offset(0, 2000));
-    await probador.pumpAndSettle();
+    await probador.dragUntilVisible(
+      find.text('Ana Martínez'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
     expect(find.text('Ana Martínez'), findsOneWidget);
   });
 

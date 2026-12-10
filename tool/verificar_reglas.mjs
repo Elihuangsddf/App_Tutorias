@@ -235,6 +235,47 @@ async function main() {
     `   OK · alumno ${propias}, tutor ${recibidas}, catálogo ${visibles}`,
   );
 
+  console.log('5/5 · Cancelación de una solicitud por el alumno');
+  const cambiarEstado = (id, estado, token) =>
+    commit(
+      [
+        {
+          update: {
+            name: `projects/${PROYECTO}/databases/(default)/documents/solicitudes/${id}`,
+            fields: { estado: { stringValue: estado } },
+          },
+          updateMask: { fieldPaths: ['estado'] },
+        },
+      ],
+      token,
+    );
+  const debeFallar = async (descripcion, accion) => {
+    try {
+      await accion();
+    } catch {
+      console.log(`   OK · rechazado: ${descripcion}`);
+      return;
+    }
+    throw new Error(`Las reglas permitieron algo que debía rechazarse: ${descripcion}`);
+  };
+
+  await debeFallar('el alumno no puede aceptar su propia solicitud', () =>
+    cambiarEstado(idSolicitud, 'aceptada', alumno.idToken),
+  );
+  await debeFallar('otro alumno no puede cancelarla', async () => {
+    const otro = await signIn('pedro.alumno@tutopar.local');
+    await cambiarEstado(idSolicitud, 'cancelada', otro.idToken);
+  });
+  await cambiarEstado(idSolicitud, 'cancelada', alumno.idToken);
+  const cancelada = await getDoc(`solicitudes/${idSolicitud}`, alumno.idToken);
+  console.log(`   OK · el alumno canceló su solicitud: ${cancelada.fields.estado.stringValue}`);
+  await debeFallar('una solicitud cancelada no se puede reabrir', () =>
+    cambiarEstado(idSolicitud, 'pendiente', alumno.idToken),
+  );
+  await debeFallar('el tutor no puede responder una cancelada', () =>
+    cambiarEstado(idSolicitud, 'aceptada', tutor.idToken),
+  );
+
   await fetch(`${BASE}/solicitudes/${idSolicitud}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${admin}` },

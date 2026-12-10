@@ -28,6 +28,8 @@ class SolicitudCard extends StatelessWidget {
     this.mostrarAcciones = false,
     // Recibe como opción si aparece la opción de rechazar.
     this.mostrarRechazar = false,
+    this.mostrarCancelar =
+        false, // Recibe si debe mostrar el botón para cancelar.
     // Recibe como opción si la solicitud se está actualizando.
     this.enProceso = false,
     // Recibe como opción la acción que se está ejecutando.
@@ -36,6 +38,7 @@ class SolicitudCard extends StatelessWidget {
     this.alAceptar,
     // Recibe como opción la acción para rechazarla.
     this.alRechazar,
+    this.alCancelar, // Recibe la acción que se ejecuta al cancelar.
     // Cierra el bloque de SolicitudCard y termina la instrucción.
   });
 
@@ -57,6 +60,7 @@ class SolicitudCard extends StatelessWidget {
   /// Muestra el enlace rojo "Rechazar" en solicitudes ya aceptadas.
   // Declara si aparece la opción de rechazar sin permitir reasignarlo.
   final bool mostrarRechazar;
+  final bool mostrarCancelar; // Conserva si se ofrece cancelar esta solicitud.
 
   // Declara si la solicitud se está actualizando sin permitir reasignarlo.
   final bool enProceso;
@@ -66,6 +70,7 @@ class SolicitudCard extends StatelessWidget {
   final VoidCallback? alAceptar;
   // Declara la acción para rechazarla sin permitir reasignarlo. El signo ? del tipo permite que este dato sea null.
   final VoidCallback? alRechazar;
+  final VoidCallback? alCancelar; // Conserva la acción opcional de cancelación.
 
   // Indica que se implementa un método definido por la clase de Flutter o el contrato.
   @override
@@ -301,6 +306,59 @@ class SolicitudCard extends StatelessWidget {
               ),
               // Cierra la configuración de Align.
             ),
+            // Termina el grupo de rechazo.
+          ] else if (mostrarCancelar) ...[
+            // Agrega acciones si la solicitud se puede cancelar.
+            const SizedBox(
+              height: 6,
+            ), // Separa el botón de los datos de la solicitud.
+            Align(
+              // Alinea la acción al borde derecho de la tarjeta.
+              alignment: Alignment.centerRight, // Ubica el botón a la derecha.
+              child: TextButton.icon(
+                // Crea el botón de cancelación con icono.
+                onPressed: enProceso
+                    ? null
+                    : alCancelar, // Desactiva el botón mientras se procesa.
+                style: TextButton.styleFrom(
+                  // Aplica estilo visual al botón.
+                  foregroundColor:
+                      AppColors.rechazada, // Usa el color asociado a cancelar.
+                  textStyle: const TextStyle(
+                    // Define tipografía del botón.
+                    fontFamily: AppTextStyles
+                        .poppins, // Mantiene la fuente de la aplicación.
+                    fontWeight:
+                        FontWeight.w600, // Destaca la etiqueta del botón.
+                  ), // Termina el estilo del texto.
+                ), // Termina el estilo del botón.
+                icon:
+                    enProceso &&
+                        accionEnProceso ==
+                            EstadoSolicitud
+                                .cancelada // Comprueba si la cancelación sigue en curso.
+                    ? const SizedBox(
+                        width: 16, // Fija el ancho del indicador de carga.
+                        height: 16, // Fija el alto del indicador de carga.
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ), // Muestra que la acción está procesándose.
+                      ) // Termina el indicador de carga.
+                    : const Icon(
+                        Icons.cancel_outlined,
+                        size: 18,
+                      ), // Muestra el icono cuando no está procesando.
+                label: Text(
+                  // Define la etiqueta según el estado de la acción.
+                  enProceso &&
+                          accionEnProceso ==
+                              EstadoSolicitud
+                                  .cancelada // Comprueba si se está cancelando.
+                      ? 'Cancelando...' // Informa que la cancelación está en curso.
+                      : 'Cancelar solicitud', // Nombra la acción disponible.
+                ), // Termina la etiqueta del botón.
+              ), // Termina el botón de cancelación.
+            ), // Termina la alineación del botón.
             // Cierra la lista de elementos.
           ],
           // Cierra la lista de elementos.
@@ -351,6 +409,12 @@ class StatusChip extends StatelessWidget {
       texto = AppColors.rechazadaTexto;
       // Actualiza punto con AppColors.rechazada.
       punto = AppColors.rechazada;
+    } else if (estado == EstadoSolicitud.cancelada) {
+      // Selecciona el estilo neutral para una cancelación.
+      fondo = AppColors.superficie; // Mantiene el fondo de superficie.
+      texto = AppColors.textoSecundario; // Usa texto secundario para el estado.
+      punto =
+          AppColors.textoSecundario; // Usa el mismo color para el indicador.
       // Cierra el bloque de if.
     }
 
