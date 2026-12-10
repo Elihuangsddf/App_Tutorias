@@ -130,11 +130,11 @@ class CatalogoMateriasLocal implements CatalogoMaterias {
   final _cambios = StreamController<List<String>>.broadcast();
 
   @override
-  Stream<List<String>> observar() => Stream.multi((listener) {
-    listener.add(_materias);
-    final suscripcion = _cambios.stream.listen(listener.add);
-    listener.onCancel = suscripcion.cancel;
-  });
+  Stream<List<String>> observar() async* {
+    // Entrega el estado actual y luego cada cambio hasta cancelar la escucha.
+    yield _materias;
+    yield* _cambios.stream;
+  }
 
   @override
   Future<bool> agregar(String nombre) async {

@@ -29,6 +29,7 @@ import 'package:app_tutorias/repositories/repositorioTutores.dart';
 import 'firebase_options.dart';
 import 'repositories/autenticacionFirebase.dart';
 import 'repositories/catalogoMaterias.dart';
+import 'repositories/repositorioSolicitudesFirebase.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,7 +47,7 @@ Future<void> main() async {
         firestore,
       ),
       repositorioTutores: FirebaseTutoresRepository(firestore),
-      repositorioSolicitudes: MockSolicitudesRepository(),
+      repositorioSolicitudes: FirestoreSolicitudesRepository(firestore),
       catalogoMaterias: CatalogoMateriasFirebase(firestore),
     ),
   );

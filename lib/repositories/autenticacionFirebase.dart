@@ -25,6 +25,41 @@ class FirebaseAuthRepository
   ).obtenerTutorPorId(id, opciones: const GetOptions(source: Source.server));
 
   @override
+  Future<void> actualizarPerfilTutor(Tutor perfil) async {
+    final cuenta = _auth.currentUser;
+    if (cuenta == null || cuenta.uid != perfil.id) {
+      throw const ErrorAutenticacion(
+        'Solo el tutor puede editar su propio perfil.',
+      );
+    }
+    final tarjeta = _db.collection('tutores').doc(perfil.id);
+    final catalogo = _db.doc(CatalogoMateriasFirebase.ruta);
+    try {
+      await _db.runTransaction((transaccion) async {
+        final actual = await transaccion.get(tarjeta);
+        if (!actual.exists) {
+          throw const ErrorAutenticacion(
+            'No encontramos tu perfil de tutor. Vuelve a iniciar sesión.',
+          );
+        }
+        // El nombre y la calificación los administran la cuenta y los alumnos.
+        transaccion.update(tarjeta, {
+          'materias': perfil.materias,
+          'horariosDisponibles': perfil.horariosDisponibles,
+          'descripcion': perfil.descripcion,
+          'foto': perfil.foto,
+        });
+        // El catálogo usa esta revisión para refrescar los datos en pantalla.
+        transaccion.update(catalogo, {
+          'revisionPerfiles': FieldValue.increment(1),
+        });
+      });
+    } on FirebaseException catch (error) {
+      throw _errorPerfil(error);
+    }
+  }
+
+  @override
   Future<void> enviarRestablecimiento(String correo) async {
     try {
       await _auth.sendPasswordResetEmail(email: correo.trim());
