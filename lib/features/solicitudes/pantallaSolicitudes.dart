@@ -373,6 +373,21 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
         ),
         // Crea un espacio o caja de tamaño fijo con valores constantes.
         const SizedBox(height: 24),
+        Row(
+          children: [
+            const Icon(
+              Icons.filter_list_rounded,
+              size: 18,
+              color: AppColors.textoSecundario,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Filtra por estado',
+              style: AppTextStyles.etiquetaCampo.copyWith(fontSize: 14),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         // Crea una lista visual que pasa a otra fila si no cabe.
         Wrap(
           // Establece la separación entre elementos al valor indicado.
@@ -393,8 +408,32 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
           ],
           // Cierra la configuración de Wrap.
         ),
-        // Crea un espacio o caja de tamaño fijo con valores constantes.
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.resumenTinte,
+            borderRadius: BorderRadius.circular(AppRadii.campo),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.inbox_outlined,
+                size: 19,
+                color: AppColors.morado,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '${filtradas.length} '
+                  '${filtradas.length == 1 ? 'solicitud' : 'solicitudes'} en esta vista',
+                  style: AppTextStyles.cuerpoFuerte.copyWith(fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         // Comprueba (filtradas.isEmpty) para decidir si se ejecuta esta parte.
         if (filtradas.isEmpty)
           // Crea un aviso de ausencia de datos o error con valores constantes.
