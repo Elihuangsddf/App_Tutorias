@@ -1,4 +1,4 @@
-import 'package:app_tutorias/main.dart';
+﻿import 'package:app_tutorias/main.dart';
 import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
 import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
 import 'package:app_tutorias/repositories/repositorioTutores.dart';
@@ -38,6 +38,19 @@ Future<void> _entrarComoTutor(WidgetTester probador) async {
   await probador.pumpAndSettle();
 }
 
+// El botón queda al final del formulario; esta lista se construye por demanda.
+Future<void> _irAlBotonGuardar(WidgetTester probador) async {
+  await probador.dragUntilVisible(
+    find.text('Guardar cambios'),
+    find.byType(ListView),
+    const Offset(0, -240),
+  );
+  await probador.pumpAndSettle();
+  // Deja el botón completamente visible antes de tocarlo.
+  await probador.ensureVisible(find.text('Guardar cambios'));
+  await probador.pumpAndSettle();
+}
+
 void main() {
   testWidgets('Mi perfil carga los datos del tutor y valida los campos', (
     probador,
@@ -53,8 +66,7 @@ void main() {
     // Deja materias y horarios vacíos y comprueba los mensajes.
     await probador.enterText(find.byType(TextField).at(0), '');
     await probador.enterText(find.byType(TextField).at(1), '');
-    await probador.ensureVisible(find.text('Guardar cambios'));
-    await probador.pumpAndSettle();
+    await _irAlBotonGuardar(probador);
     await probador.tap(find.text('Guardar cambios'));
     await probador.pumpAndSettle();
 
@@ -81,8 +93,7 @@ void main() {
       'Perfil actualizado desde la prueba de widget.',
     );
 
-    await probador.ensureVisible(find.text('Guardar cambios'));
-    await probador.pumpAndSettle();
+    await _irAlBotonGuardar(probador);
     await probador.tap(find.text('Guardar cambios'));
     await probador.pump();
     // cargarTutores simula una carga de 350 ms antes de confirmar.
@@ -90,6 +101,23 @@ void main() {
     await probador.pump();
 
     expect(find.text('Perfil actualizado.'), findsOneWidget);
+  });
+
+  testWidgets('Mi perfil solo acepta materias del catálogo', (probador) async {
+    _tamanoTelefono(probador);
+    await _entrarComoTutor(probador);
+
+    await probador.enterText(find.byType(TextField).at(0), 'Astronomía');
+    await probador.enterText(
+      find.byType(TextField).at(1),
+      'Lunes 08:00 - 10:00',
+    );
+    await _irAlBotonGuardar(probador);
+    await probador.tap(find.text('Guardar cambios'));
+    await probador.pumpAndSettle();
+
+    expect(find.text('Elige una materia del catálogo.'), findsOneWidget);
+    expect(find.text('Perfil actualizado.'), findsNothing);
   });
 
   testWidgets('Cambiar foto abre el selector de demostración', (
