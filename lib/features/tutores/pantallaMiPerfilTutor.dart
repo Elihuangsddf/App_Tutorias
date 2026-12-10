@@ -23,6 +23,8 @@ import 'package:app_tutorias/providers/controladorTutores.dart';
 import 'package:app_tutorias/repositories/repositorioFotos.dart';
 // Importa repositorioAutenticacion.dart para reconocer los errores de permisos.
 import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
+// Importa catalogoMaterias.dart para validar contra las materias de la escuela.
+import 'package:app_tutorias/repositories/catalogoMaterias.dart';
 
 /// Pantalla "Mi perfil" del tutor.
 ///
@@ -143,6 +145,11 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
     });
     if (materias.isEmpty || horarios.isEmpty) return;
 
+    // El catálogo de la escuela es la fuente de verdad de las materias.
+    // Validar aquí evita que Firestore rechace el guardado por permisos.
+    final materiasValidadas = await _materiasDelCatalogo(materias);
+    if (materiasValidadas == null || !mounted) return;
+
     final sesion = context.read<SesionProvider>();
     final tutores = context.read<TutoresProvider>();
 
@@ -153,7 +160,7 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
     final actualizado = Tutor(
       id: _perfil.id,
       nombre: _perfil.nombre,
-      materias: materias,
+      materias: materiasValidadas,
       calificacion: _perfil.calificacion,
       horariosDisponibles: horarios,
       descripcion: _descripcion.text.trim(),
@@ -199,6 +206,61 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
       }
     }
     return lista;
+  }
+
+  /// Devuelve las materias escritas con el nombre exacto del catálogo.
+  ///
+  /// Si alguna no existe en el catálogo de la escuela, muestra el aviso y
+  /// devuelve `null` para no enviar un guardado que Firestore rechazaría.
+  Future<List<String>?> _materiasDelCatalogo(List<String> escritas) async {
+    List<String> disponibles;
+    try {
+      disponibles = await context.read<CatalogoMaterias>().observar().first;
+    } catch (_) {
+      // Si el catálogo no responde, se deja que el repositorio valide.
+      return escritas;
+    }
+    if (disponibles.isEmpty) return escritas;
+
+    final porClave = {
+      for (final materia in disponibles) _clave(materia): materia,
+    };
+    final invalidas = escritas
+        .where((materia) => !porClave.containsKey(_clave(materia)))
+        .toList();
+    if (invalidas.isEmpty) {
+      return [for (final materia in escritas) porClave[_clave(materia)]!];
+    }
+
+    if (!mounted) return null;
+    setState(() {
+      _errorMaterias = 'Elige una materia del catálogo.';
+    });
+    mostrarAviso(
+      context,
+      'No está en el catálogo: ${invalidas.join(', ')}. '
+      'Disponibles: ${disponibles.join(', ')}.',
+      error: true,
+    );
+    return null;
+  }
+
+  /// Compara nombres sin distinguir mayúsculas, acentos ni espacios extra.
+  String _clave(String texto) {
+    const acentos = {
+      'á': 'a',
+      'é': 'e',
+      'í': 'i',
+      'ó': 'o',
+      'ú': 'u',
+      'ü': 'u',
+      'ñ': 'n',
+    };
+    var clave = texto.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    acentos.forEach((acento, letra) {
+      clave = clave.replaceAll(acento, letra);
+    });
+    return clave;
   }
 
   @override
@@ -267,8 +329,10 @@ class _PantallaMiPerfilTutorState extends State<PantallaMiPerfilTutor> {
         AppTextField(
           etiqueta: 'Materias',
           controlador: _materias,
-          textoEjemplo: 'Matemáticas, Física',
-          textoAyuda: 'Separa cada materia con una coma.',
+          textoEjemplo: 'Matemáticas, Algebra Lineal',
+          textoAyuda:
+              'Usa las materias del catálogo de la escuela. '
+              'Separa cada una con una coma.',
           errorTexto: _errorMaterias,
           habilitado: !_guardando,
         ),
