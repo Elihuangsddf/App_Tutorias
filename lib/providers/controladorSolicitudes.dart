@@ -104,18 +104,24 @@ class SolicitudesProvider extends ChangeNotifier {
 
   /// Consulta el historial institucional sin modificar la bandeja personal.
   Future<List<Solicitud>> cargarHistorialAdministrativo(
+    // Recibe la sesión que solicita el historial general.
     SesionProvider sesion,
   ) async {
+    // Conserva la cuenta que autorizó iniciar la lectura.
     final administrador = sesion.usuario;
     // Valida el rol antes de iniciar una lectura de toda la colección.
     if (administrador?.rol != Rol.administrador) {
+      // Rechaza la consulta antes de pedir datos al repositorio.
       throw StateError('Se requiere una sesión administrativa.');
     }
+    // Recupera todos los estados registrados para administración.
     final historial = await _repositorio.listarHistorial();
     // Protege el resultado si la cuenta cambia mientras se consulta Firestore.
     if (!identical(administrador, sesion.usuario)) {
+      // Descarta el historial si la sesión cambió durante la lectura.
       throw StateError('La sesión administrativa cambió durante la consulta.');
     }
+    // Entrega los registros a la pantalla administrativa.
     return historial;
   }
 

@@ -57,29 +57,43 @@ class ErrorAutenticacion implements Exception {
 // Estas credenciales de prueba no sustituyen el almacenamiento seguro en un servidor.
 // Comparte las operaciones de administración local y los perfiles completos.
 class MockAuthRepository
+    // Declara que la demostración permite guardar el perfil del alumno.
     implements AuthRepository, GestionCuentas, GestionPerfilAlumno {
   @override
+  // Actualiza los datos del alumno en el repositorio de demostración.
   Future<Usuario> actualizarPerfilAlumno(
+    // Identifica la cuenta que se actualizará en memoria.
     String id,
+    // Recibe el nombre validado por el controlador.
     String nombre,
+    // Recibe la foto que eligió el alumno.
     String foto,
   ) async {
     // Busca la cuenta original para conservar el correo y la contraseña.
     final indice = _cuentas.indexWhere((cuenta) => cuenta.usuario.id == id);
     // Rechaza identificadores que no correspondan a un alumno.
     if (indice == -1 || _cuentas[indice].usuario.rol != Rol.alumno) {
+      // Informa cuando el identificador no corresponde a una cuenta de alumno.
       throw const ErrorAutenticacion('No encontramos tu cuenta de alumno.');
     }
+    // Conserva los datos originales de la cuenta local.
     final cuenta = _cuentas[indice];
     // Aplica los cambios de perfil a la cuenta de demostración.
     final actualizado = Usuario(
+      // Usa el mismo identificador de la cuenta original.
       id: id,
+      // Aplica el nuevo nombre del alumno.
       nombre: nombre,
+      // Mantiene el correo de autenticación existente.
       correo: cuenta.usuario.correo,
+      // Conserva el rol de la cuenta editada.
       rol: Rol.alumno,
+      // Aplica la foto que eligió el alumno.
       foto: foto,
     );
+    // Reemplaza la cuenta en memoria conservando su contraseña.
     _cuentas[indice] = _CuentaLocal(actualizado, cuenta.contrasena);
+    // Devuelve el perfil actualizado a la sesión.
     return actualizado;
   }
 

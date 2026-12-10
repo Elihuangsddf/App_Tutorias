@@ -1,5 +1,8 @@
-﻿import 'package:app_tutorias/core/widgets/avatarTutor.dart';
+﻿// Importa el avatar que se verifica en la barra del tutor.
+import 'package:app_tutorias/core/widgets/avatarTutor.dart';
+// Importa la aplicación para recorrer el flujo completo.
 import 'package:app_tutorias/main.dart';
+// Importa las imágenes disponibles en modo demostración.
 import 'package:app_tutorias/repositories/repositorioFotos.dart';
 import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
 import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
@@ -122,38 +125,60 @@ void main() {
     expect(find.text('Perfil actualizado.'), findsNothing);
   });
 
+  // Comprueba que guardar una foto actualiza el avatar del tutor.
   testWidgets('El avatar del panel se actualiza al guardar la foto del tutor', (
+    // Recibe el probador que interactúa con la interfaz.
     probador,
   ) async {
+    // Ejecuta el flujo en el tamaño de un teléfono.
     _tamanoTelefono(probador);
+    // Abre Mi perfil con una cuenta de tutor de demostración.
     await _entrarComoTutor(probador);
 
     // Comprueba que una cuenta sin foto muestra el avatar con iniciales.
     final avatarDelPanel = find.descendant(
+      // Limita la búsqueda al botón de Mi perfil.
       of: find.byTooltip('Mi perfil'),
+      // Busca el componente circular dentro del botón.
       matching: find.byType(AvatarTutor),
     );
+    // Vuelve al panel desde el formulario del tutor.
     await probador.tap(find.byTooltip('Volver'));
+    // Espera que termine la transición al panel.
     await probador.pumpAndSettle();
+    // Confirma que el tutor inicia con un avatar sin foto.
     expect(probador.widget<AvatarTutor>(avatarDelPanel).foto, isEmpty);
 
     // Guarda una foto desde el flujo que utiliza el tutor.
     await probador.tap(find.byTooltip('Mi perfil'));
+    // Espera la transición hacia Mi perfil.
     await probador.pumpAndSettle();
+    // Abre el selector de fotografía del tutor.
     await probador.tap(find.text('Cambiar foto'));
+    // Espera que aparezcan las opciones de foto.
     await probador.pumpAndSettle();
+    // Selecciona la primera foto de demostración.
     await probador.tap(find.byKey(const Key('foto-demo-0')));
+    // Espera que se cierre el selector y se actualice la vista previa.
     await probador.pumpAndSettle();
+    // Desplaza el formulario hasta mostrar el botón de guardado.
     await _irAlBotonGuardar(probador);
+    // Envía la foto elegida al repositorio.
     await probador.tap(find.text('Guardar cambios'));
+    // Procesa la escritura y el redibujado del formulario.
     await probador.pumpAndSettle();
+    // Avanza el tiempo que usa la recarga simulada del catálogo.
     await probador.pump(const Duration(milliseconds: 500));
 
     // Confirma que el panel lee la foto guardada al volver.
     await probador.tap(find.byTooltip('Volver'));
+    // Espera la navegación y la nueva consulta del perfil.
     await probador.pumpAndSettle();
+    // Compara la foto que muestra el botón con la que se guardó.
     expect(
+      // Lee la propiedad de foto del avatar de la barra.
       probador.widget<AvatarTutor>(avatarDelPanel).foto,
+      // Usa como referencia la primera imagen de demostración.
       RepositorioFotosDispositivo.fotosDemo.first,
     );
   });

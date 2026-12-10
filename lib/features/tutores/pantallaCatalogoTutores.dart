@@ -164,12 +164,19 @@ class _CatalogoTutoresScreenState extends State<CatalogoTutoresScreen> {
         actions: [
           // Convierte el avatar del alumno en acceso directo a su perfil.
           IconButton(
+            // Explica que el avatar abre el perfil del alumno.
             tooltip: 'Mi perfil',
+            // Vincula el avatar a una acción de navegación.
             onPressed: () =>
+                // Abre el perfil del alumno desde el catálogo.
                 Navigator.of(contexto).pushNamed(AppRoutes.miPerfilAlumno),
+            // Usa una foto circular como botón de acceso.
             icon: AvatarTutor(
+              // Calcula las iniciales con el nombre de la cuenta.
               nombre: nombreUsuario,
+              // Obtiene la foto desde la sesión o activa el respaldo.
               foto: sesion.usuario?.foto ?? '',
+              // Ajusta el avatar al tamaño de la barra.
               tamano: 42,
             ),
           ),

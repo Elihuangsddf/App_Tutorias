@@ -10,10 +10,15 @@ import 'catalogoMaterias.dart';
 import 'gestionCuentas.dart';
 
 class FirebaseAuthRepository
+    // Declara las capacidades disponibles con Firebase.
     implements
+        // Permite restaurar la sesión de Firebase.
         SesionPersistente,
+        // Permite registrar los datos iniciales de un perfil.
         RegistroConPerfil,
+        // Habilita la gestión administrativa de cuentas.
         GestionCuentasRemotas,
+        // Habilita el guardado personal del perfil de alumno.
         GestionPerfilAlumno {
   FirebaseAuthRepository(this._auth, this._db);
 
@@ -24,49 +29,74 @@ class FirebaseAuthRepository
       _db.collection('usuarios');
 
   @override
+  // Actualiza los campos editables mediante Firestore.
   Future<Usuario> actualizarPerfilAlumno(
+    // Recibe el identificador del documento de usuario.
     String id,
+    // Recibe el nombre validado por el formulario.
     String nombre,
+    // Recibe la foto que se guardará en el documento.
     String foto,
   ) async {
     // Verifica que Firebase Auth siga usando la cuenta que abrió el formulario.
     final cuenta = _auth.currentUser;
+    // Comprueba que el identificador aún corresponde al usuario autenticado.
     if (cuenta == null || cuenta.uid != id) {
+      // Detiene el guardado cuando cambia o caduca la sesión.
       throw const ErrorAutenticacion(
+        // Pide al alumno que vuelva a autenticarse.
         'Tu sesión cambió. Vuelve a iniciar sesión.',
       );
     }
+    // Localiza el documento de usuario en la colección existente.
     final referencia = _usuarios.doc(id);
+    // Controla los errores que reporte la escritura de Firestore.
     try {
       // Lee y actualiza el perfil en conjunto frente a cambios administrativos.
       return await _db.runTransaction((transaccion) async {
+        // Lee el documento dentro de la transacción.
         final documento = await transaccion.get(referencia);
+        // Obtiene los datos para comprobar el estado de la cuenta.
         final datos = documento.data();
+        // Comprueba si el documento todavía existe.
         if (datos == null ||
+            // Comprueba si se desactivó la cuenta.
             datos['activo'] == false ||
+            // Limita la edición a una cuenta de alumno.
             datos['rol'] != 'alumno') {
+          // Interrumpe la transacción si no se cumplen las condiciones.
           throw const ErrorAutenticacion(
+            // Explica que la cuenta de alumno dejó de estar disponible.
             'Tu cuenta de alumno no está disponible.',
           );
         }
         // Actualiza exactamente los dos campos editables del perfil.
         final cambios = {'nombre': nombre, 'foto': foto};
+        // Aplica los cambios al documento que se acaba de validar.
         transaccion.update(referencia, cambios);
         // Usa el correo de la sesión para mostrar la cuenta actualizada.
         return Usuario.fromMap({
+          // Conserva los campos originales del usuario.
           ...datos,
+          // Incorpora el nombre y la foto enviados al repositorio.
           ...cambios,
+          // Entrega el identificador usado al abrir el formulario.
           'id': id,
+          // Usa el correo de la sesión para mostrar la cuenta.
           'correo': cuenta.email ?? '',
         });
       });
+    // Recibe los errores del SDK de Firebase.
     } on FirebaseException catch (error) {
       // Explica cómo proceder si todavía están publicadas las reglas anteriores.
       if (error.code == 'permission-denied') {
+        // Traduce el rechazo de permisos a un mensaje de la aplicación.
         throw const ErrorAutenticacion(
+          // Indica que se deben revisar las reglas publicadas.
           'Firestore rechazó la edición del perfil. Pide al administrador que revise las reglas.',
         );
       }
+      // Conserva los demás errores para el manejo general del formulario.
       rethrow;
     }
   }

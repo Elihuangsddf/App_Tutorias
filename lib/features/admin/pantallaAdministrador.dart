@@ -271,9 +271,13 @@ class _PantallaAdministradorState extends State<PantallaAdministrador> {
           const SizedBox(height: 8),
           // El historial es independiente del directorio de usuarios.
           OutlinedButton.icon(
+            // Vincula la acción de abrir el historial.
             onPressed: () =>
+                // Navega a la ruta protegida desde el panel.
                 Navigator.of(contexto).pushNamed(AppRoutes.historialSesiones),
+            // Identifica el acceso con el icono de historial.
             icon: const Icon(Icons.history),
+            // Nombra la acción en el panel administrativo.
             label: const Text('Historial de sesiones'),
           ),
           const SizedBox(height: 24),

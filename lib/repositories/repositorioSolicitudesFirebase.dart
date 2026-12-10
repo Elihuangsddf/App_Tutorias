@@ -48,6 +48,7 @@ class FirestoreSolicitudesRepository implements SolicitudesRepository {
   }
 
   @override
+  // Consulta las solicitudes registradas para el historial administrativo.
   Future<List<Solicitud>> listarHistorial() async {
     // Las reglas vigentes permiten esta consulta general al administrador.
     final datos = await _coleccion.get(const GetOptions(source: Source.server));

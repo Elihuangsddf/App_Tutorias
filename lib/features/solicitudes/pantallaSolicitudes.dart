@@ -310,11 +310,15 @@ class _PanelSolicitudesScreenState extends State<PanelSolicitudesScreen> {
           ),
           // El tutor entra a su perfil desde su foto o sus iniciales.
           if (esTutor && usuario != null)
+            // Vincula el avatar al identificador de la cuenta actual.
             _BotonPerfilTutor(key: ValueKey(usuario.id), usuario: usuario)
+          // Mantiene el acceso correspondiente al perfil del alumno.
           else
             IconButton(
               tooltip: 'Mi perfil',
+              // Vincula el botón con la navegación de perfil.
               onPressed: () =>
+                  // Abre la pantalla de perfil del alumno desde Solicitudes.
                   Navigator.of(contexto).pushNamed(AppRoutes.miPerfilAlumno),
               icon: const Icon(Icons.person_outline_rounded),
             ),
@@ -756,49 +760,71 @@ class _BotonPerfilTutor extends StatefulWidget {
   // La clave cambia si se inicia sesión con otro tutor.
   const _BotonPerfilTutor({required super.key, required this.usuario});
 
+  // Conserva la cuenta cuyo perfil muestra el avatar.
   final Usuario usuario;
 
   @override
+  // Crea el estado que consulta y refresca la foto.
   State<_BotonPerfilTutor> createState() => _EstadoBotonPerfilTutor();
 }
 
+// Administra la lectura del perfil del tutor para la barra superior.
 class _EstadoBotonPerfilTutor extends State<_BotonPerfilTutor> {
   // Guarda la consulta para evitar leer Firestore con cada cambio del panel.
   late Future<Tutor?> _perfil;
 
   @override
+  // Carga la foto cuando se monta el avatar.
   void initState() {
+    // Inicializa el estado del botón antes de consultar.
     super.initState();
+    // Guarda la primera lectura para reutilizarla en cada redibujado.
     _perfil = _consultarPerfil();
   }
 
+  // Recupera los datos asociados al tutor que tiene sesión activa.
   Future<Tutor?> _consultarPerfil() {
     // Usa el mismo repositorio que carga la foto en Mi perfil.
     return context.read<SesionProvider>().cargarPerfilTutor(widget.usuario.id);
   }
 
+  // Abre el perfil y prepara la recarga al regresar.
   Future<void> _abrirPerfil() async {
+    // Espera a que el tutor cierre la pantalla de su perfil.
     await Navigator.of(context).pushNamed(AppRoutes.miPerfil);
     // Actualiza el avatar al volver, incluso cuando el tutor retiró su foto.
     if (!mounted) return;
+    // Inicia una consulta de la foto guardada fuera de la actualización de estado.
     final perfil = _consultarPerfil();
+    // Pide un redibujado cuando cambia la lectura observada.
     setState(() {
+      // Vincula el avatar con la consulta que acaba de iniciarse.
       _perfil = perfil;
     });
   }
 
   @override
+  // Construye el acceso personal en la barra de solicitudes.
   Widget build(BuildContext contexto) {
+    // Representa el avatar a partir del resultado de la consulta.
     return FutureBuilder<Tutor?>(
+      // Observa la última lectura disponible del perfil.
       future: _perfil,
+      // Construye el botón incluso si todavía no hay datos.
       builder: (contexto, resultado) {
         // Mantiene el acceso disponible durante la carga y ante errores de red.
         return IconButton(
+          // Identifica el botón como acceso a Mi perfil.
           tooltip: 'Mi perfil',
+          // Abre el perfil y refresca el avatar al volver.
           onPressed: _abrirPerfil,
+          // Usa el componente visual compartido con los alumnos.
           icon: AvatarTutor(
+            // Entrega el nombre del tutor para calcular las iniciales.
             nombre: widget.usuario.nombre,
+            // Muestra la foto guardada o deja que aparezcan las iniciales.
             foto: resultado.data?.foto ?? '',
+            // Usa el mismo diámetro que el avatar del alumno.
             tamano: 42,
           ),
         );

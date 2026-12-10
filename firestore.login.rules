@@ -60,12 +60,19 @@ service cloud.firestore {
             && existsAfter(/databases/$(database)/documents/tutores/$(uid))));
       // El alumno titular solo puede modificar su nombre y su fotografía.
       allow update: if esTitular(uid)
+        // Comprueba que el titular pertenece al rol de alumno.
         && resource.data.rol == 'alumno'
+        // Exige que la cuenta siga activa, incluso para documentos antiguos.
         && resource.data.get('activo', true) != false
+        // Limita la escritura a los dos campos editables.
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'foto'])
+        // Exige que el nombre sea texto.
         && request.resource.data.nombre is string
+        // Rechaza nombres vacíos.
         && request.resource.data.nombre.size() > 0
+        // Aplica el límite del formulario al nombre.
         && request.resource.data.nombre.size() <= 100
+        // Exige que la foto se guarde como texto.
         && request.resource.data.foto is string
         // El selector guarda imágenes reducidas para respetar el tamaño del documento.
         && request.resource.data.foto.size() <= 700000;

@@ -122,36 +122,52 @@ class SesionProvider extends ChangeNotifier {
 
   /// Valida y guarda únicamente el perfil del alumno autenticado.
   Future<void> actualizarPerfilAlumno(
+    // Recibe el identificador del perfil que abrió el alumno.
     String id,
+    // Recibe el nombre tal como lo escribió en el formulario.
     String nombre,
+    // Recibe la foto elegida o una cadena vacía para retirarla.
     String foto,
   ) async {
+    // Conserva la cuenta que inició la edición.
     final usuario = _usuario;
     // Evita guardar un formulario abierto con otra cuenta.
     if (usuario?.id != id || usuario?.rol != Rol.alumno) {
+      // Interrumpe la operación ante un intento de editar otro perfil.
       throw const ErrorAutenticacion(
+        // Explica que el perfil está vinculado a la cuenta activa.
         'Solo puedes editar tu propio perfil de alumno.',
       );
     }
+    // Limpia los espacios sobrantes antes de validar.
     final nombreLimpio = nombre.trim();
     // Usa el mismo límite de caracteres que aplica Firestore.
     if (nombreLimpio.isEmpty || nombreLimpio.length > 100) {
+      // Detiene el guardado de nombres vacíos o demasiado largos.
       throw const ErrorAutenticacion(
+        // Informa el rango aceptado para el nombre.
         'Escribe un nombre de 1 a 100 caracteres.',
       );
     }
+    // Obtiene el repositorio de autenticación activo.
     final repositorio = _repositorio;
     // Comprueba que el modo de ejecución admite edición de alumnos.
     if (repositorio is! GestionPerfilAlumno) {
+      // Rechaza la operación si el repositorio no implementa el guardado.
       throw const ErrorAutenticacion(
+        // Explica por qué el entorno no ofrece la edición.
         'La edición del perfil no está disponible.',
       );
     }
+    // Espera el perfil confirmado por el repositorio.
     final actualizado = await (repositorio as GestionPerfilAlumno)
+        // Envía el identificador y los dos campos editables.
         .actualizarPerfilAlumno(id, nombreLimpio, foto);
     // Descarta una respuesta tardía si el usuario cerró o cambió de sesión.
     if (identical(_usuario, usuario)) {
+      // Actualiza los datos visibles de la cuenta autenticada.
       _usuario = actualizado;
+      // Notifica a las pantallas que usan el nombre y la foto actuales.
       notifyListeners();
     }
   }
