@@ -16,6 +16,7 @@ import 'package:app_tutorias/repositories/repositorioAutenticacion.dart';
 import 'package:app_tutorias/repositories/repositorioSolicitudes.dart';
 // Mantiene los perfiles de ejemplo del catálogo.
 import 'package:app_tutorias/repositories/repositorioTutores.dart';
+import 'seleccion_tutor.dart';
 
 // Inicia sesión desde el formulario real de la aplicación.
 Future<void> entrar(WidgetTester probador, String correo) async {
@@ -184,15 +185,7 @@ void main() {
       await probador.enterText(find.byType(TextField).at(2), 'Clave123!');
       // Confirma la contraseña para superar la validación del formulario.
       await probador.enterText(find.byType(TextField).at(3), 'Clave123!');
-      // Hace visible el botón de registro en la pantalla pequeña.
-      await probador.enterText(
-        find.byType(TextField).at(4),
-        'Matemáticas, Física',
-      );
-      await probador.enterText(
-        find.byType(TextField).at(5),
-        'Lunes 08:00 - 10:00',
-      );
+      await seleccionarPerfilTutor(probador);
       await probador.ensureVisible(find.text('Registrarme'));
       // Crea la cuenta desde la interfaz.
       await probador.tap(find.text('Registrarme'));

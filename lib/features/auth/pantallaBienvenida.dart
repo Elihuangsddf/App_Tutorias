@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 // Importa las herramientas de entrada y de las barras del sistema.
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:app_tutorias/providers/controladorSesion.dart';
 
 // Importa rutasAplicacion.dart para utilizar sus clases y funciones.
 import 'package:app_tutorias/core/routes/rutasAplicacion.dart';
@@ -57,7 +59,13 @@ class _SplashScreenState extends State<SplashScreen> {
     // Detiene la acción si la pantalla ya se eliminó.
     if (!mounted) return;
     // Accede a la navegación para abrir o reemplazar una pantalla.
-    Navigator.of(contexto).pushReplacementNamed(AppRoutes.inicioSesion);
+    final sesion = contexto.read<SesionProvider>();
+    await sesion.restaurarSesion();
+    if (!mounted) return;
+    final rol = sesion.rol;
+    Navigator.of(contexto).pushReplacementNamed(
+      rol == null ? AppRoutes.inicioSesion : AppRoutes.inicioPorRol(rol),
+    );
     // Cierra el bloque de _irAInicioSesion.
   }
 
@@ -178,7 +186,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     // Crea un texto visible.
                     Text(
                       // Proporciona este texto al la configuración de Text.
-                      'Etapa 1 · MVP local',
+                      'Cargando TutoPar',
                       // Establece el estilo visual al valor indicado.
                       style: TextStyle(
                         // Establece la familia tipográfica al valor indicado.

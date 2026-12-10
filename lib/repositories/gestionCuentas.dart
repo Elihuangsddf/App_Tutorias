@@ -14,3 +14,15 @@ abstract class GestionCuentas {
   // Completa el perfil después del registro público.
   void guardarPerfil(Tutor perfil);
 }
+
+abstract interface class GestionCuentasRemotas {
+  Future<Tutor?> cargarPerfilTutor(String id);
+  Future<void> guardarCuentaRemota(
+    Usuario usuario,
+    String contrasena,
+    Tutor? perfil, {
+    required bool crear,
+  });
+  Future<void> retirarAcceso(String id);
+  Future<void> enviarRestablecimiento(String correo);
+}

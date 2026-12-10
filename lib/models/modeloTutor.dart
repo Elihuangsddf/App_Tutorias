@@ -73,23 +73,46 @@ class Tutor {
       // Establece el identificador al valor indicado. Si el dato es null, usa la alternativa situada después de ??. as comprueba o convierte la referencia al tipo indicado.
       id: mapa['id'] as String? ?? '',
       // Establece el nombre al valor indicado. Si el dato es null, usa la alternativa situada después de ??. as comprueba o convierte la referencia al tipo indicado.
-      nombre: mapa['nombre'] as String? ?? '',
+      nombre: _leerTexto(mapa, 'nombre'),
       // Establece las materias del tutor al valor indicado.
       materias: _listaDeTextos(mapa['materias']),
       // Establece la calificación del tutor al valor indicado. Si el dato es null, usa la alternativa situada después de ??. as comprueba o convierte la referencia al tipo indicado.
-      calificacion: (mapa['calificacion'] as num?)?.toDouble() ?? 0,
+      calificacion: _leerCalificacion(mapa['calificacion']),
       // Establece los horarios disponibles al valor indicado.
       horariosDisponibles: _listaDeTextos(mapa['horariosDisponibles']),
       // Establece la descripción del tutor al valor indicado. Si el dato es null, usa la alternativa situada después de ??. as comprueba o convierte la referencia al tipo indicado.
-      descripcion: mapa['descripcion'] as String? ?? '',
+      descripcion: _leerTexto(mapa, 'descripcion'),
       // Establece la ruta de la fotografía al valor indicado. Si el dato es null, usa la alternativa situada después de ??. as comprueba o convierte la referencia al tipo indicado.
-      foto: mapa['foto'] as String? ?? '',
+      foto: _leerTexto(mapa, 'foto'),
       // Cierra la configuración de Tutor y termina la instrucción.
     );
     // Cierra el bloque de fromMap.
   }
 
-  // Convierte una lista de valores en una lista de textos. El signo ? del tipo permite que este dato sea null.
+  static String _leerTexto(Map<String, dynamic> mapa, String campo) {
+    final valor = mapa[campo];
+    if (valor == null) return '';
+    if (valor is String) return valor;
+    throw FormatException(
+      'En la ficha de Firestore, el campo «$campo» debe ser texto.',
+    );
+  }
+
+  static double _leerCalificacion(Object? valor) {
+    final numero = switch (valor) {
+      null => 0.0,
+      num valor => valor.toDouble(),
+      String valor => double.tryParse(valor.trim().replaceAll(',', '.')),
+      _ => null,
+    };
+    if (numero == null || !numero.isFinite || numero < 0 || numero > 5) {
+      throw const FormatException(
+        'En la ficha de Firestore, la calificación debe ser un número entre 0 y 5.',
+      );
+    }
+    return numero;
+  }
+
   static List<String> _listaDeTextos(Object? valor) {
     // Comprueba (valor is! List) return const [] para decidir si se ejecuta esta parte. El signo ! afirma que ese dato no es null en este punto.
     if (valor is! List) return const [];
