@@ -81,8 +81,8 @@ class TutorCard extends StatelessWidget {
                     Text(
                       // Une las materias del tutor separándolas con un punto centrado.
                       tutor.materias.join(' · '),
-                      // Establece el máximo de líneas al valor indicado.
-                      maxLines: 1,
+                      // Permite mostrar más materias antes de truncar el texto.
+                      maxLines: 2,
                       // Establece cómo se muestra un texto que no cabe al valor indicado.
                       overflow: TextOverflow.ellipsis,
                       // Establece el estilo visual al valor indicado.
