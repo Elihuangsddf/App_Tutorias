@@ -38,8 +38,8 @@ service cloud.firestore {
         && request.resource.data.nombres is list
         && request.resource.data.get('revisionPerfiles', 0) is int;
       allow update: if request.auth != null
-        && !exists(/databases/$(database)/documents/tutores/$(request.auth.uid))
-        && existsAfter(/databases/$(database)/documents/tutores/$(request.auth.uid))
+        && (exists(/databases/$(database)/documents/tutores/$(request.auth.uid))
+          || existsAfter(/databases/$(database)/documents/tutores/$(request.auth.uid)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revisionPerfiles'])
         && avanzoRevision();
     }
@@ -107,8 +107,56 @@ service cloud.firestore {
         && request.resource.data.calificacion is number
         && request.resource.data.calificacion >= 0
         && request.resource.data.calificacion <= 5;
+      // El tutor puede mantener actualizados los datos públicos de su perfil.
+      allow update: if esTitular(uid)
+        && cuentaVigente()
+        && avanzoRevision()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'materias', 'horariosDisponibles', 'descripcion', 'foto'
+        ])
+        && request.resource.data.materias is list
+        && request.resource.data.materias.size() > 0
+        && request.resource.data.materias.hasOnly(
+          get(/databases/$(database)/documents/catalogos/materias).data.nombres
+        )
+        && request.resource.data.horariosDisponibles is list
+        && request.resource.data.horariosDisponibles.size() > 0
+        && request.resource.data.descripcion is string
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() <= 700000;
       allow delete: if gestionaCuenta(uid) && avanzoRevision()
         && getAfter(/databases/$(database)/documents/usuarios/$(uid)).data.activo == false;
+    }
+
+    // Solicitudes de tutoría enviadas por los alumnos.
+    match /solicitudes/{idSolicitud} {
+      allow create: if request.auth != null
+        && cuentaVigente()
+        && request.resource.data.id == idSolicitud
+        && request.resource.data.idAlumno == request.auth.uid
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.idTutor is string
+        && exists(/databases/$(database)/documents/tutores/$(request.resource.data.idTutor))
+        && request.resource.data.nombreAlumno is string
+        && request.resource.data.nombreTutor is string
+        && request.resource.data.materia is string
+        && request.resource.data.horario is string
+        && request.resource.data.mensaje is string
+        && request.resource.data.fecha is string
+        && request.resource.data.keys().hasOnly([
+          'id', 'idAlumno', 'idTutor', 'nombreAlumno', 'nombreTutor',
+          'materia', 'horario', 'mensaje', 'estado', 'fecha'
+        ]);
+      allow read: if request.auth != null
+        && (request.auth.uid == resource.data.idAlumno
+          || request.auth.uid == resource.data.idTutor
+          || esAdministrador());
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.idTutor
+        && cuentaVigente()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+        && request.resource.data.estado in ['aceptada', 'rechazada'];
+      allow delete: if esAdministrador();
     }
   }
 }
